@@ -39,3 +39,20 @@ tr.q2 td:first-child { box-shadow: inset 3px 0 var(--muted); }
 @media (max-width: 720px) { .rounds { grid-template-columns: 1fr; } }
 .bm { font-size: 14px; }
 .bm div { display: flex; justify-content: space-between; gap: 8px; }
+.coverage { display: flex; gap: 16px; align-items: center; border-color: var(--warn); }
+.coverage .big { font-size: 34px; font-weight: 800; white-space: nowrap; color: var(--warn); }
+.coverage .big span { font-size: 15px; font-weight: 600; }
+.locked { color: var(--warn); font-size: 13px; }
+.admin label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 2px; }
+.admin input, .admin select, .admin textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); width: 100%; }
+.admin .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+.admin button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+.admin button.ghost { background: transparent; color: var(--accent); }
+.admin button:disabled { opacity: .5; cursor: default; }
+.admin .list button { width: 100%; text-align: left; background: var(--card); color: var(--text); border-color: var(--line); margin-bottom: 4px; }
+.admin .list button.sel { border-color: var(--accent); box-shadow: inset 3px 0 var(--accent); }
+.admin .err { color: #dc2626; }
+.admin .ok { color: var(--win); }
+.admin .cols { display: grid; grid-template-columns: 280px 1fr; gap: 16px; }
+@media (max-width: 720px) { .admin .cols { grid-template-columns: 1fr; } }
+.admin table td { font-size: 13px; }

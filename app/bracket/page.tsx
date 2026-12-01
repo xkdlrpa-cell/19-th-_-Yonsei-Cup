@@ -1,9 +1,12 @@
-import { loadTournament } from "@/lib/data";
-import { bracketByDivision } from "@/lib/bracket";
-import { winnerOf } from "@/lib/standings";
+import { getTournament } from "@/lib/data";
 
-export default function BracketPage() {
-  const t = loadTournament();
+export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
+import { bracketByDivision, expectedQuarterFinals } from "@/lib/bracket";
+import { computeGroupStandings, winnerOf } from "@/lib/standings";
+
+export default async function BracketPage() {
+  const t = await getTournament();
+  const expected = expectedQuarterFinals(computeGroupStandings(t.teams, t.matches, t.manualOrder), t.matches);
   return (
     <>
       <h1>대진표</h1>
@@ -12,7 +15,20 @@ export default function BracketPage() {
         <section key={division}>
           <h2>{division}</h2>
           <div className="rounds">
-            {rounds.map((r) => (
+            {rounds[0].matches.length === 0 && (
+              <div>
+                <div className="muted" style={{ marginBottom: 6 }}>8강 (조별 순위 기준 예상)</div>
+                {expected.find((e) => e.division === division)!.games.map((g) => (
+                  <div className="card bm" key={g.id}>
+                    {g.slots.map((s, i) => (
+                      <div key={i}>{s.locked ? <span className="locked">미정 · {s.reason}</span> : <span>{s.team}</span>}</div>
+                    ))}
+                    <div className="muted">{g.id}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {rounds.filter((r) => r.matches.length > 0 || r.name !== "8강").map((r) => (
               <div key={r.name}>
                 <div className="muted" style={{ marginBottom: 6 }}>{r.name}</div>
                 {r.matches.map((m) => {

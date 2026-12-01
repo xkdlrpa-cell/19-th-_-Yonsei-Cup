@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
-import { loadTournament } from "./data";
+import { loadTournamentFromCsv } from "./data";
 import { parseCsv } from "./csv";
 import { computeGroupStandings } from "./standings";
 import { expectedQuarterFinals } from "./bracket";
+import { goalCoverage } from "./scorers";
 
-const t = loadTournament("19");
+const t = loadTournamentFromCsv("19");
 const standings = computeGroupStandings(t.teams, t.matches, t.manualOrder);
 
 describe("제19회 자동 순위 검증", () => {
@@ -19,10 +20,10 @@ describe("제19회 자동 순위 검증", () => {
   });
 
   it("자동 계산한 8강 대진이 실제로 열린 8강 16팀·대진과 같다", () => {
-    for (const div of expectedQuarterFinals(standings)) {
+    for (const div of expectedQuarterFinals(standings, t.matches)) {
       for (const g of div.games) {
         const actual = t.matches.find((m) => m.id === g.id)!;
-        expect([actual.home, actual.away].sort()).toEqual([...g.teams].sort());
+        expect([actual.home, actual.away].sort()).toEqual(g.slots.map((s) => s.team).sort());
       }
     }
   });
@@ -39,12 +40,11 @@ describe("제19회 자동 순위 검증", () => {
   });
 
   it("득점 기록 합계가 기록지 있는 경기의 스코어와 같다 (자책골 포함)", () => {
-    const all = parseCsv(fs.readFileSync("data/19/goals.csv", "utf8"));
-    for (const id of t.goalRecorded) {
-      const m = t.matches.find((x) => x.id === id)!;
-      const sum = (team: string) => all.filter((g) => g["경기번호"] === id && g["팀"] === team).length;
-      expect([id, sum(m.home), sum(m.away)]).toEqual([id, m.homeScore, m.awayScore]);
-    }
+    const ids = new Set(t.goals.map((g) => g.matchId));
+    expect(ids.size).toBe(20);
+    const cov = goalCoverage(t.matches, t.goals);
+    expect(cov).toMatchObject({ complete: 20, total: 38 }); // 39경기 중 몰수 1경기는 분모 제외
+    for (const id of ids) expect(cov.missing).not.toContain(id);
   });
 
   it("카드 기록이 들어와도 조별 순위는 그대로다 (19회 카드는 전부 토너먼트)", () => {

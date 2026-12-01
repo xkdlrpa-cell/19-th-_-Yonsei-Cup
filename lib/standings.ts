@@ -32,12 +32,13 @@ export function computeGroupStandings(
   }
 
   for (const m of matches) {
-    if (m.stage !== "조별리그" || !isPlayed(m)) continue;
+    if (m.stage !== "조별리그" || !isPlayed(m) || m.excluded) continue;
     const h = rows.get(m.home);
     const a = rows.get(m.away);
     if (!h || !a) throw new Error(`${m.id}: 등록되지 않은 팀 (${m.home} / ${m.away})`);
-    const hs = m.forfeit ? (m.homeScore! > m.awayScore! ? 3 : 0) : m.homeScore!;
-    const as = m.forfeit ? (m.awayScore! > m.homeScore! ? 3 : 0) : m.awayScore!;
+    // 몰수 경기도 공식 스코어(3:0)가 들어 있으므로 그대로 쓴다. 실제 스코어는 originalHome/AwayScore에 따로 보존.
+    const hs = m.homeScore!;
+    const as = m.awayScore!;
     h.played++; a.played++;
     h.gf += hs; h.ga += as; a.gf += as; a.ga += hs;
     if (hs > as) { h.won++; a.lost++; h.points += 3; }

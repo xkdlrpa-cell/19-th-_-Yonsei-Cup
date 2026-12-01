@@ -20,7 +20,11 @@ export interface Match {
   awayScore: number | null;
   homePk: number | null;
   awayPk: number | null;
-  forfeit: boolean;
+  forfeit: boolean; // 몰수. 공식 스코어(homeScore/awayScore)는 3:0
+  originalHomeScore: number | null; // 몰수 전 실제 스코어 (있을 때만)
+  originalAwayScore: number | null;
+  excluded: boolean; // 순위 계산 제외 (실격 등 운영진 수동 판단)
+  excludedReason: string | null;
   homeYellow: number; // 페어플레이용. 19회는 기록 없음 → 0
   homeRed: number;
   awayYellow: number;
@@ -28,13 +32,29 @@ export interface Match {
   zdp: { team: string; number: string; name: string } | null; // 경기별 수훈선수
   source: string | null;
   note: string | null;
+  updatedBy: string | null; // 마지막 수정자
+  updatedAt: string | null;
 }
 
 export interface Goal {
+  id?: number; // DB 행 번호 (Supabase에서만)
   matchId: string;
-  team: string;
+  team: string; // 골이 인정된 팀 (자책골이면 득을 본 팀)
   player: string;
   goals: number;
+  shirtNumber: string | null;
+  minute: string | null;
+  ownGoal: boolean; // 스코어엔 포함, 득점 순위에선 제외
+}
+
+export interface Card {
+  id?: number;
+  matchId: string;
+  team: string;
+  player: string | null;
+  shirtNumber: string | null;
+  card: "경고" | "퇴장";
+  minute: string | null;
 }
 
 export interface Tournament {
@@ -43,7 +63,7 @@ export interface Tournament {
   teams: Team[];
   matches: Match[];
   goals: Goal[];
-  goalRecorded: Set<string>; // 득점 기록(기록지)이 있는 경기번호
+  cards: Card[];
   // 승자승·추첨처럼 자동으로 못 가리는 경우 운영진이 순위를 고정한다. { "G": ["연희그라운드", "발유", ...] }
   manualOrder: Record<string, string[]>;
 }

@@ -1,8 +1,10 @@
-import { loadTournament } from "@/lib/data";
+import { getTournament } from "@/lib/data";
+
+export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
 import { computeGroupStandings } from "@/lib/standings";
 
-export default function StandingsPage() {
-  const t = loadTournament();
+export default async function StandingsPage() {
+  const t = await getTournament();
   const groups = computeGroupStandings(t.teams, t.matches, t.manualOrder);
   return (
     <>

@@ -1,4 +1,6 @@
-import { loadTournament } from "@/lib/data";
+import { getTournament } from "@/lib/data";
+
+export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
 import MatchCard from "./MatchCard";
 
 const fmt = (d: string) => {
@@ -6,8 +8,8 @@ const fmt = (d: string) => {
   return `${dt.getMonth() + 1}/${dt.getDate()} (${"일월화수목금토"[dt.getDay()]})`;
 };
 
-export default function SchedulePage() {
-  const t = loadTournament();
+export default async function SchedulePage() {
+  const t = await getTournament();
   const scorersOf = (id: string) => {
     const c = new Map<string, number>();
     for (const g of t.goals.filter((g) => g.matchId === id)) c.set(g.player, (c.get(g.player) ?? 0) + g.goals);

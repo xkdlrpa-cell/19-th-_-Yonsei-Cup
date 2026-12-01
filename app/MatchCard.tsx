@@ -23,7 +23,13 @@ export default function MatchCard({ m, scorers = [] }: { m: Match; scorers?: str
       </div>
       {scorers.length > 0 && <div className="zdp">득점 · {scorers.join(", ")}</div>}
       {m.zdp && <div className="zdp">ZDP 수훈선수 · {m.zdp.team} {m.zdp.number}번 {m.zdp.name}</div>}
-      {m.forfeit && <div className="note">{w === m.home ? m.away : m.home} 몰수패 · 3:0 처리</div>}
+      {m.forfeit && (
+        <div className="note">
+          {w === m.home ? m.away : m.home} 몰수패 · 공식 스코어 {m.homeScore}:{m.awayScore}
+          {m.originalHomeScore !== null && ` (실제 경기 ${m.originalHomeScore}:${m.originalAwayScore})`}
+        </div>
+      )}
+      {m.excluded && <div className="note">순위 계산 제외{m.excludedReason ? ` · ${m.excludedReason}` : ""}</div>}
       {!played && <div className="note">결과 미입력</div>}
     </div>
   );

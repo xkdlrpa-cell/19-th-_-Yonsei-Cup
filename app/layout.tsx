@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </nav>
         </header>
         <main>{children}</main>
-        <footer>FC연세 · 결과 출처: FC연세 인스타그램 게시물</footer>
+        <footer>FC연세 · 결과 출처: FC연세 인스타그램 게시물·경기 기록지 · <Link href="/admin">운영진</Link></footer>
       </body>
     </html>
   );
