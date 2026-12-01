@@ -4,6 +4,7 @@ import TestBanner from "../TestBanner";
 export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
 import { bracketByDivision, expectedQuarterFinals } from "@/lib/bracket";
 import { computeGroupStandings, winnerOf } from "@/lib/standings";
+import type { Match } from "@/lib/types";
 
 export default async function BracketPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const t = await getTournament((await searchParams).t);
@@ -11,11 +12,12 @@ export default async function BracketPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <TestBanner id={t.id} name={t.name} />
-      <div className="page-head"><span className="eyebrow">Knockout Stage</span><h1>대진표</h1>
+      <div className="page-head"><h1>대진표</h1>
       <p>8강은 A–B, C–D, E–F, G–H 조끼리. 8강 동점은 바로 승부차기, 4강 이상은 연장 후 승부차기.</p></div>
       {bracketByDivision(t.matches).map(({ division, rounds }) => (
         <section key={division}>
-          <div className="sec-head"><span className="eyebrow">{division === "1위부" ? "Division 1" : "Division 2"}</span><h2>{division}</h2></div>
+          <div className="sec-head"><h2>{division}</h2></div>
+          <Flow rounds={rounds} />
           <div className="rounds">
             {rounds[0].matches.length === 0 && (
               <div>
@@ -49,5 +51,24 @@ export default async function BracketPage({ searchParams }: { searchParams: Prom
         </section>
       ))}
     </>
+  );
+}
+
+type Round = { name: string; matches: Match[] };
+// 부 제목 아래 한 줄 요약: 8강 → 4강 진출팀 → 결승 대진·스코어 → 우승
+function Flow({ rounds }: { rounds: Round[] }) {
+  const get = (n: string) => rounds.find((r) => r.name === n)?.matches ?? [];
+  const winners = (ms: Match[]) => ms.map((m) => winnerOf(m)).filter((x): x is string => !!x);
+  const sf = winners(get("8강"));
+  const fin = get("결승")[0];
+  const champ = fin ? winnerOf(fin) : null;
+  if (get("8강").length === 0) return null;
+  return (
+    <ol className="flow">
+      <li><em>8강</em>{get("8강").length * 2}팀</li>
+      <li><em>4강</em>{sf.length ? sf.join(" · ") : "미정"}</li>
+      <li><em>결승</em>{fin ? <>{fin.home} <b>{fin.homeScore ?? "-"}:{fin.awayScore ?? "-"}</b>{fin.homePk !== null && ` (PK ${fin.homePk}:${fin.awayPk})`} {fin.away}</> : "미정"}</li>
+      <li className="champ-step"><em>우승</em>{champ ?? "미정"}</li>
+    </ol>
   );
 }

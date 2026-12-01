@@ -4,7 +4,7 @@
 :root {
   --bg: #f3f4f7; --card: #fff; --text: #0f172a; --muted: #64748b; --line: #e3e7ee;
   --navy: #0b1d3f; --navy-2: #12306a; --accent: #1f4fbf; --gold: #c8a24a;
-  --win: #0f8a4c; --lose: #94a3b8; --warn: #b45309; --q2: #7c93c3;
+  --win: #0f8a4c; --lose: #94a3b8; --warn: #b45309; --q2: #7c93c3; --sky: #6ea8ff;
   --radius: 14px; --shadow: 0 1px 2px rgba(15,23,42,.04), 0 4px 14px rgba(15,23,42,.05);
 }
 @media (prefers-color-scheme: dark) {
@@ -31,9 +31,9 @@ img { max-width: 100%; }
 .brand .event { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
 .tabs { max-width: 1080px; margin: 0 auto; padding: 0 8px; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-.tabs a { flex: none; padding: 10px 10px 11px; font-size: 14px; font-weight: 600; text-decoration: none; color: rgba(255,255,255,.66); border-bottom: 3px solid transparent; }
+.tabs a { flex: none; min-width: 48px; text-align: center; padding: 12px 12px 11px; font-size: 14px; font-weight: 600; text-decoration: none; color: rgba(255,255,255,.66); border-bottom: 3px solid transparent; }
 .tabs a:hover { color: #fff; }
-.tabs a.on { color: #fff; border-bottom-color: var(--gold); }
+.tabs a.on { color: #fff; border-bottom-color: var(--sky); }
 
 main { max-width: 1080px; margin: 0 auto; padding: 0 16px 24px; }
 
@@ -95,7 +95,7 @@ h3 { font-size: 15px; margin: 18px 0 8px; }
 .card.scorer .muted { margin-top: 10px; }
 .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
 .quick a { display: flex; justify-content: space-between; align-items: center; padding: 14px; border-radius: 12px; background: var(--navy); color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; }
-.quick a span { color: var(--gold); }
+.quick a span { color: var(--sky); }
 @media (max-width: 420px) { .quick { grid-template-columns: 1fr; } }
 
 .day-head { display: flex; align-items: baseline; gap: 8px; font-size: 16px; font-weight: 800; margin: 22px 0 10px; padding-bottom: 8px; border-bottom: 2px solid var(--text); }
@@ -104,7 +104,7 @@ h3 { font-size: 15px; margin: 18px 0 8px; }
 .grid .card { margin-bottom: 0; }
 
 /* 경기 카드 */
-.mc .meta { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+.mc .meta { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; margin-bottom: 10px; }
 .mc .meta .mid { margin-left: auto; font-variant-numeric: tabular-nums; opacity: .8; }
 .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); }
 .tag.warn { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
@@ -115,8 +115,8 @@ h3 { font-size: 15px; margin: 18px 0 8px; }
 .score { min-width: 68px; text-align: center; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; background: var(--navy); color: #fff; border-radius: 8px; padding: 4px 10px; letter-spacing: 0; }
 .score i { font-style: normal; opacity: .5; margin: 0 3px; }
 .score.pending { background: transparent; color: var(--muted); font-size: 14px; border: 1px dashed var(--line); }
-.pk { text-align: center; font-size: 12px; font-weight: 600; color: var(--accent); margin-top: 6px; }
-.extra { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: grid; gap: 3px; }
+.pk { text-align: center; font-size: 13px; font-weight: 600; color: var(--accent); margin-top: 6px; }
+.extra { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); display: grid; gap: 3px; }
 .extra em { font-style: normal; font-weight: 700; color: var(--text); margin-right: 6px; }
 .win { color: var(--win); }
 
@@ -168,12 +168,13 @@ tr.out td { color: var(--muted); }
 .locked { color: var(--warn); font-size: 13px; }
 
 /* 득점 */
-.coverage { display: flex; gap: 16px; align-items: center; border-color: color-mix(in srgb, var(--warn) 50%, var(--line)); font-size: 14px; }
-.coverage .big { font-size: 34px; font-weight: 800; white-space: nowrap; color: var(--warn); }
-.coverage .big span { font-size: 15px; font-weight: 600; }
+.coverage { font-size: 14px; border-left: 4px solid var(--text); }
+.cov-title { font-size: 17px; margin-bottom: 4px; }
+.cov-title b { font-weight: 800; }
 
 /* 운영진 화면 */
-.admin { padding-top: 20px; }
+.admin { margin-top: 24px; }
+.admin .login-btn { display: block; width: 100%; min-height: 48px; margin-top: 16px; font-size: 16px; font-weight: 700; }
 .admin h1 { margin-bottom: 12px; }
 .admin h2 { margin: 8px 0; }
 .admin label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 2px; }
@@ -220,3 +221,38 @@ tr.out td { color: var(--muted); }
   .page-head { padding: 22px 0 12px; }
   .page-head h1 { font-size: 24px; }
 }
+
+/* 대진표 흐름 요약 */
+.flow { list-style: none; margin: 0 0 14px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 6px 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; font-weight: 600; }
+.flow li { display: flex; align-items: center; gap: 6px; }
+.flow li + li::before { content: "→"; color: var(--muted); margin: 0 10px; font-weight: 400; }
+.flow em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); }
+.flow .champ-step { color: var(--text); }
+.flow .champ-step em { color: var(--gold); }
+@media (max-width: 480px) {
+  .flow { flex-direction: column; gap: 6px; }
+  .flow li + li::before { content: "↓"; margin: 0 6px 0 0; }
+}
+
+/* 모바일 순위표: 순위·팀·득실·승점·결과만 열로, 나머지는 팀명 아래 보조 줄 */
+td.team .sub { display: none; }
+@media (max-width: 560px) {
+  .grid.wide th.d, .grid.wide td.d { display: none; }
+  .grid.wide td.team { font-size: 15px; font-weight: 700; }
+  .grid.wide td.team .sub { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .grid.wide td.pts { font-size: 16px; }
+  .grid.wide th, .grid.wide td { padding: 10px 6px; font-size: 14px; }
+  .form span { width: 20px; height: 20px; font-size: 11px; }
+}
+
+/* 모바일 홈 우승 카드: 두 부를 한 화면에 */
+@media (max-width: 480px) {
+  .champ { padding: 12px 14px; }
+  .champ-name { font-size: 21px; margin: 2px 0 4px; }
+  .champ-final { font-size: 12px; }
+  .champ-sub { margin-top: 8px; padding-top: 8px; font-size: 13px; flex-wrap: nowrap; overflow: hidden; }
+  .champ-sub span { white-space: nowrap; }
+  .hero .eyebrow { font-size: 11px; }
+  .hero h1 { font-size: 24px; }
+}
+.admin button { min-height: 44px; }

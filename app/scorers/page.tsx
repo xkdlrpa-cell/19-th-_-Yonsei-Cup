@@ -12,15 +12,11 @@ export default async function ScorersPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <TestBanner id={t.id} name={t.name} />
-      <div className="page-head"><span className="eyebrow">Goals</span><h1>{partial ? "득점 기록 (부분 집계)" : "득점 순위"}</h1></div>
+      <div className="page-head"><h1>{partial ? "득점 기록 (부분 집계)" : "득점 순위"}</h1></div>
       {partial && (
         <div className="card coverage">
-          <div className="big">{cov.complete}<span>/{cov.total}경기</span></div>
-          <div>
-            <b>득점자 기록이 확보된 경기만 집계했습니다.</b> 나머지 {cov.total - cov.complete}경기는 개인 득점 기록이 없어,
-            아래 순위는 대회 전체 득점 순위(득점왕)가 아닙니다. 누락은 팀·선수마다 고르지 않습니다.
-            <div className="muted" style={{ marginTop: 6 }}>기록 없는 경기: {cov.missing.join(", ")}</div>
-          </div>
+          <div className="cov-title"><b>{cov.complete}/{cov.total}경기 집계</b> · 공식 득점왕 미확정</div>
+          <div className="muted">득점자 기록이 있는 경기만 셌습니다. 나머지 {cov.total - cov.complete}경기는 개인 득점 기록이 없어 아래 순위는 대회 전체 순위가 아닙니다.</div>
         </div>
       )}
       <p className="muted">자책골 제외. 몰수 경기는 집계 대상이 아닙니다. 득점왕 시상: ZD 상품권 5만 원(조별리그 득점 포함).</p>
@@ -34,6 +30,7 @@ export default async function ScorersPage({ searchParams }: { searchParams: Prom
           </table>
         </div>
       )}
+      {partial && <p className="muted">득점 기록 없는 경기 ({cov.missing.length}): {cov.missing.join(", ")}</p>}
     </>
   );
 }

@@ -11,7 +11,7 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <TestBanner id={t.id} name={t.name} />
-      <div className="page-head"><span className="eyebrow">Group Stage</span><h1>조별 순위</h1>
+      <div className="page-head"><h1>조별 순위</h1>
       <p>경기 결과에서 자동 계산. 순위 기준: 승점(승3·무1) → 골득실 → 다득점 → 페어플레이(경고 −1, 퇴장 −3) → 승자승·추첨(운영진 지정). 조 1위는 1위부, 2위는 2위부 8강.</p></div>
       <div className="legend">
         <span><i style={{ background: "var(--accent)" }} />1위 → 1위부 8강</span>
@@ -24,14 +24,15 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
           <div className="card group" key={g}>
             <div className="group-head"><span>GROUP</span>{g}조</div>
             <table>
-              <thead><tr><th>#</th><th style={{ textAlign: "left" }}>팀</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득점</th><th>실점</th><th>득실</th><th className="pts">승점</th><th>결과</th></tr></thead>
+              <thead><tr><th>#</th><th style={{ textAlign: "left" }}>팀</th><th className="d">경기</th><th className="d">승</th><th className="d">무</th><th className="d">패</th><th className="d">득점</th><th className="d">실점</th><th>득실</th><th className="pts">승점</th><th>결과</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.team} data-team={r.team} data-rank={r.rank} data-points={r.points} className={r.rank === 1 ? "q1" : r.rank === 2 ? "q2" : "out"}>
                     <td className="rk">{r.rank}</td>
-                    <td className="team">{r.team}{r.tiedWith.length > 0 && <span className="note"> (동률·운영진 지정 필요)</span>}</td>
-                    <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td>
-                    <td>{r.gf}</td><td>{r.ga}</td>
+                    <td className="team">{r.team}{r.tiedWith.length > 0 && <span className="note"> (동률·운영진 지정 필요)</span>}
+                      <span className="sub">{r.played}경기 {r.won}승 {r.drawn}무 {r.lost}패 · {r.gf}득 {r.ga}실</span></td>
+                    <td className="d">{r.played}</td><td className="d">{r.won}</td><td className="d">{r.drawn}</td><td className="d">{r.lost}</td>
+                    <td className="d">{r.gf}</td><td className="d">{r.ga}</td>
                     <td>{r.gd > 0 ? `+${r.gd}` : r.gd}</td>
                     <td className="pts">{r.points}</td>
                     <td><span className="form">{formOf(r.team, t.matches).map((f) => (
