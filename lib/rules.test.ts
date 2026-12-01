@@ -113,3 +113,27 @@ describe("득점 집계", () => {
     expect(goalCoverage(ms, goals)).toEqual({ complete: 1, total: 2, missing: [ms[1].id] });
   });
 });
+
+import { validateMatch } from "./validate";
+describe("운영진 입력 검증", () => {
+  const ko = (extra: Partial<Match>) => mk("P", "Q", 1, 1, { stage: "8강", division: "1위부", group: null, ...extra });
+  it("몰수는 3:0 / 0:3만 허용", () => {
+    expect(validateMatch(mk("P", "Q", 2, 1, { forfeit: true })).errors).toHaveLength(1);
+    expect(validateMatch(mk("P", "Q", 0, 3, { forfeit: true })).errors).toHaveLength(0);
+  });
+  it("토너먼트 무승부는 승부차기 필수, 승부차기 동점 불가, 조별리그 승부차기 불가", () => {
+    expect(validateMatch(ko({})).errors.join()).toContain("승부차기");
+    expect(validateMatch(ko({ homePk: 4, awayPk: 4 })).errors.join()).toContain("같으면");
+    expect(validateMatch(ko({ homePk: 5, awayPk: 4 })).errors).toHaveLength(0);
+    expect(validateMatch(mk("P", "Q", 1, 1, { homePk: 5, awayPk: 4 })).errors.join()).toContain("조별리그");
+  });
+  it("음수·한쪽만 입력·사유 없는 순위 제외는 막는다", () => {
+    expect(validateMatch(mk("P", "Q", -1, 0)).errors.length).toBeGreaterThan(0);
+    expect(validateMatch(mk("P", "Q", 1, null)).errors.length).toBeGreaterThan(0);
+    expect(validateMatch(mk("P", "Q", 1, 0, { excluded: true })).errors.join()).toContain("사유");
+  });
+  it("득점자 합계가 스코어와 다르면 저장은 되지만 경고", () => {
+    const r = validateMatch(mk("P", "Q", 2, 0), { home: 1, away: 0 });
+    expect([r.errors.length, r.warnings.length]).toEqual([0, 1]);
+  });
+});

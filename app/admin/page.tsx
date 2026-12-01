@@ -96,7 +96,7 @@ function Editor({ sb }: { sb: SupabaseClient }) {
           </button>
         ))}
       </div>
-      <div>{current ? <MatchForm key={current.id + current.updatedAt} sb={sb} match={current} onSaved={load} /> : <p className="muted">왼쪽에서 경기를 고르세요.</p>}</div>
+      <div>{current ? <MatchForm key={current.id} sb={sb} match={current} onSaved={load} /> : <p className="muted">왼쪽에서 경기를 고르세요.</p>}</div>
     </div>
   );
 }
