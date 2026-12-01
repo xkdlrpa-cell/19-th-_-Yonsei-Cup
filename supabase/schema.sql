@@ -111,6 +111,17 @@ create trigger cards_stamp after insert or update or delete on cards
 for each row execute function stamp_parent_match();
 
 -- 권한: 누구나 읽기(로그인 없음), 쓰기는 운영진만
+-- 1) 표 접근 권한(grant). 최근 Supabase 프로젝트는 새 표를 자동 공개하지 않으므로 명시한다.
+--    로컬 supabase start는 자동 공개라 이 누락이 안 잡혔다 → 먼저 전부 회수하고 필요한 것만 다시 준다.
+revoke all on tournaments, teams, matches, goals, cards, admins from anon, authenticated;
+grant usage on schema public to anon, authenticated;
+grant select on tournaments, teams, matches, goals, cards to anon, authenticated;
+grant insert, update, delete on tournaments, teams, matches, goals, cards to authenticated;
+grant select on admins to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function is_admin() to anon, authenticated;
+
+-- 2) 행 단위 권한(RLS). 위 grant가 있어도 실제로 누가 쓸 수 있는지는 여기서 정한다.
 alter table tournaments enable row level security;
 alter table teams enable row level security;
 alter table matches enable row level security;
