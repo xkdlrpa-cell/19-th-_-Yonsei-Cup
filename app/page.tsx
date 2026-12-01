@@ -8,8 +8,8 @@ const fmt = (d: string) => {
   return `${dt.getMonth() + 1}/${dt.getDate()} (${"일월화수목금토"[dt.getDay()]})`;
 };
 
-export default async function SchedulePage() {
-  const t = await getTournament();
+export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+  const t = await getTournament((await searchParams).t);
   const scorersOf = (id: string) => {
     const c = new Map<string, number>();
     for (const g of t.goals.filter((g) => g.matchId === id)) c.set(g.player, (c.get(g.player) ?? 0) + g.goals);

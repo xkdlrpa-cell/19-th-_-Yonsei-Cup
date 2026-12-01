@@ -29,7 +29,7 @@ FC연세가 운영하는 교내 축구대회(연세배)의 일정·결과, 조�
 
 ## Supabase 세팅 (처음 한 번)
 
-1. SQL Editor에서 `supabase/schema.sql` 실행 → `supabase/seed_19.sql` 실행
+1. SQL Editor에서 `supabase/migrations/` 안의 파일을 이름 순서대로 실행 → `supabase/seed_19.sql` 실행 (점검용 테스트 대회가 필요하면 `supabase/test_tournament.sql`도)
 2. Authentication → Users → Add user (Auto Confirm 체크)로 운영진 계정 생성
 3. SQL Editor에서 운영진 등록:
    ```sql
@@ -37,7 +37,7 @@ FC연세가 운영하는 교내 축구대회(연세배)의 일정·결과, 조�
    ```
 4. `.env.example`을 `.env.local`로 복사하고 URL·anon(publishable) key 입력
 
-권한은 DB가 막는다. 누구나 읽기 가능, `admins` 표에 등록된 계정만 쓰기 가능. 경기 결과·득점·카드를 고치면 그 경기에 수정자 이메일과 시각이 자동으로 남는다.
+권한은 DB가 막는다. 스코어·승부차기·몰수·순위 제외와 득점·카드가 바뀌면 바뀌기 전·후 값이 `audit_logs`에 자동으로 남고(운영진만 열람, 누구도 수정·삭제 불가), 운영진 화면의 "변경 이력"에서 보고 수동으로 복구한다. 누구나 읽기 가능, `admins` 표에 등록된 계정만 쓰기 가능. 경기 결과·득점·카드를 고치면 그 경기에 수정자 이메일과 시각이 자동으로 남는다.
 
 ## 운영진 화면 (`/admin`)
 
@@ -51,5 +51,6 @@ FC연세가 운영하는 교내 축구대회(연세배)의 일정·결과, 조�
 npm install
 npm run dev       # http://localhost:3000
 npm test          # 순위 규정·19회 실제 대진·입력 검증 테스트
-npm run test:db   # 실제 Supabase 권한 테스트 (테스트용 DB에서만. tests/ 파일 상단 참고)
+npm run test:db   # Supabase 권한 테스트 (로컬/테스트용 DB에서만. tests/ 파일 상단 참고)
+node scripts/check-live.mjs   # 실제 DB + 배포 사이트 점검 (테스트 대회만 고침. 파일 상단 참고)
 ```
