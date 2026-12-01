@@ -1,0 +1,79 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Card, Goal, Match, Tournament } from "./types";
+import { assembleTournament } from "./assemble";
+
+const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+export const supabaseConfigured = () => Boolean(URL && KEY);
+
+let browserClient: SupabaseClient | null = null;
+// 운영진 화면(브라우저)용. 로그인 상태를 브라우저에 유지한다.
+export function getBrowserClient() {
+  if (!URL || !KEY) throw new Error("Supabase 환경변수(NEXT_PUBLIC_SUPABASE_URL / ANON_KEY)가 없습니다.");
+  return (browserClient ??= createClient(URL, KEY));
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export function matchFromRow(r: any): Match {
+  return {
+    id: r.id,
+    date: r.match_date,
+    time: r.match_time ? String(r.match_time).slice(0, 5) : null,
+    stage: r.stage,
+    division: r.division,
+    group: r.group_name,
+    home: r.home_team,
+    away: r.away_team,
+    homeScore: r.home_score,
+    awayScore: r.away_score,
+    homePk: r.home_pk,
+    awayPk: r.away_pk,
+    forfeit: r.forfeit,
+    originalHomeScore: r.original_home_score,
+    originalAwayScore: r.original_away_score,
+    excluded: r.excluded,
+    excludedReason: r.excluded_reason,
+    homeYellow: 0, homeRed: 0, awayYellow: 0, awayRed: 0,
+    zdp: r.zdp_name ? { team: r.zdp_team ?? "", number: r.zdp_number ?? "", name: r.zdp_name } : null,
+    source: r.source_url,
+    note: r.note,
+    updatedBy: r.updated_by,
+    updatedAt: r.updated_at,
+  };
+}
+
+export const goalFromRow = (r: any): Goal => ({
+  id: r.id, matchId: r.match_id, team: r.team, player: r.player, goals: r.goals,
+  shirtNumber: r.shirt_number, minute: r.minute, ownGoal: r.own_goal,
+});
+
+export const cardFromRow = (r: any): Card => ({
+  id: r.id, matchId: r.match_id, team: r.team, player: r.player, shirtNumber: r.shirt_number,
+  card: r.card, minute: r.minute,
+});
+
+export async function fetchTournamentFromSupabase(id: string, client?: SupabaseClient): Promise<Tournament> {
+  const sb = client ?? createClient(URL!, KEY!, { auth: { persistSession: false } });
+  const q = (table: string) => sb.from(table).select("*").eq("tournament_id", id);
+  const [tr, teams, matches, goals, cards] = await Promise.all([
+    sb.from("tournaments").select("*").eq("id", id).single(),
+    q("teams"), q("matches"), q("goals"), q("cards"),
+  ]);
+  for (const r of [tr, teams, matches, goals, cards]) if (r.error) throw new Error(`Supabase 조회 실패: ${r.error.message}`);
+
+  const manualOrder: Record<string, string[]> = {};
+  for (const t of [...teams.data!].filter((t) => t.manual_rank != null).sort((a, b) => a.manual_rank - b.manual_rank)) {
+    (manualOrder[t.group_name] ??= []).push(t.name);
+  }
+
+  return assembleTournament({
+    id,
+    name: tr.data!.name,
+    teams: teams.data!.map((t) => ({ name: t.name, group: t.group_name, affiliation: t.affiliation })),
+    matches: matches.data!.map(matchFromRow),
+    goals: goals.data!.map(goalFromRow),
+    cards: cards.data!.map(cardFromRow),
+    manualOrder,
+  });
+}
