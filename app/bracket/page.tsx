@@ -9,6 +9,7 @@ export default async function BracketPage({ searchParams }: { searchParams: Prom
   const expected = expectedQuarterFinals(computeGroupStandings(t.teams, t.matches, t.manualOrder), t.matches);
   return (
     <>
+      {t.id !== (process.env.NEXT_PUBLIC_TOURNAMENT_ID ?? "19") && <div className="card note">점검용 대회 화면입니다 ({t.name}). 실제 대회 기록이 아닙니다.</div>}
       <h1>대진표</h1>
       <p className="muted">8강은 A–B, C–D, E–F, G–H 조끼리. 8강 동점은 바로 승부차기, 4강 이상은 연장 후 승부차기.</p>
       {bracketByDivision(t.matches).map(({ division, rounds }) => (

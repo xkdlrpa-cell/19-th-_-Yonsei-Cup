@@ -10,6 +10,7 @@ export default async function ScorersPage({ searchParams }: { searchParams: Prom
   const partial = cov.complete < cov.total;
   return (
     <>
+      {t.id !== (process.env.NEXT_PUBLIC_TOURNAMENT_ID ?? "19") && <div className="card note">점검용 대회 화면입니다 ({t.name}). 실제 대회 기록이 아닙니다.</div>}
       <h1>{partial ? "득점 기록 (부분 집계)" : "득점 순위"}</h1>
       {partial && (
         <div className="card coverage">

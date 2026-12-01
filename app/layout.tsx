@@ -15,10 +15,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="top">
           <Link href="/" className="brand">제19회 연세배</Link>
           <nav>
-            <Link href="/">일정·결과</Link>
+            <Link href="/">홈</Link>
+            <Link href="/#schedule">일정·결과</Link>
             <Link href="/standings">조별 순위</Link>
             <Link href="/bracket">대진표</Link>
-            <Link href="/scorers">득점 순위</Link>
+            <Link href="/scorers">득점 기록</Link>
           </nav>
         </header>
         <main>{children}</main>
