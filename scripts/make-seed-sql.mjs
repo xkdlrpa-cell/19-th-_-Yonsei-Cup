@@ -24,5 +24,6 @@ for (const t of read("teams.csv")) out.push(`insert into teams (tournament_id, n
 for (const m of read("matches.csv")) {
   out.push(`insert into matches (tournament_id, id, match_date, match_time, stage, division, group_name, home_team, away_team, home_score, away_score, home_pk, away_pk, forfeit, zdp_team, zdp_number, zdp_name, source_url, note) values ('19', ${v(m["경기번호"])}, ${v(m["날짜"])}, ${v(m["시간"])}, ${v(m["단계"])}, ${v(m["부"])}, ${v(m["조"])}, ${v(m["홈팀"])}, ${v(m["원정팀"])}, ${v(m["홈득점"], true)}, ${v(m["원정득점"], true)}, ${v(m["승부차기_홈"], true)}, ${v(m["승부차기_원정"], true)}, ${m["몰수"] === "Y"}, ${v(m["ZDP_팀"])}, ${v(m["ZDP_배번"])}, ${v(m["ZDP_이름"])}, ${v(m["출처"])}, ${v(m["비고"])});`);
 }
-for (const g of read("goals.csv")) out.push(`insert into goals (tournament_id, match_id, team, player, goals) values ('19', ${v(g["경기번호"])}, ${v(g["팀"])}, ${v(g["선수"])}, ${v(g["골"] || 1, true)});`);
+for (const g of read("goals.csv")) out.push(`insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', ${v(g["경기번호"])}, ${v(g["팀"])}, ${v(g["선수"])}, ${v(g["골"] || 1, true)}, ${v(g["배번"])}, ${v(g["시간"])}, ${g["자책골"] === "Y"});`);
+for (const c of read("cards.csv")) out.push(`insert into cards (tournament_id, match_id, team, player, shirt_number, card, minute) values ('19', ${v(c["경기번호"])}, ${v(c["팀"])}, ${v(c["선수"])}, ${v(c["배번"])}, ${v(c["카드"])}, ${v(c["시간"])});`);
 console.log(out.join("\n"));

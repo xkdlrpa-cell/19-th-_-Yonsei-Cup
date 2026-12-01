@@ -43,6 +43,7 @@ export interface Tournament {
   teams: Team[];
   matches: Match[];
   goals: Goal[];
+  goalRecorded: Set<string>; // 득점 기록(기록지)이 있는 경기번호
   // 승자승·추첨처럼 자동으로 못 가리는 경우 운영진이 순위를 고정한다. { "G": ["연희그라운드", "발유", ...] }
   manualOrder: Record<string, string[]>;
 }

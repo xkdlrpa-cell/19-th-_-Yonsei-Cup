@@ -32,9 +32,20 @@ export function loadTournament(id = "19"): Tournament {
     note: r["비고"] || null,
   }));
 
-  const goals = read("goals.csv").map((r) => ({
-    matchId: r["경기번호"], team: r["팀"], player: r["선수"], goals: Number(r["골"] || 1),
-  }));
+  // 경고·퇴장을 경기별 팀 합계로 붙인다 (페어플레이 계산용)
+  for (const c of read("cards.csv")) {
+    const m = matches.find((x) => x.id === c["경기번호"]);
+    if (!m) throw new Error(`카드 기록: 없는 경기번호 ${c["경기번호"]}`);
+    const side = c["팀"] === m.home ? "home" : c["팀"] === m.away ? "away" : null;
+    if (!side) throw new Error(`카드 기록: ${c["경기번호"]}에 없는 팀 ${c["팀"]}`);
+    if (c["카드"] === "퇴장") m[`${side}Red`]++; else m[`${side}Yellow`]++;
+  }
 
-  return { id, name: `제${id}회 연세배 아마추어 축구대회`, teams, matches, goals, manualOrder: {} };
+  // 자책골은 경기 스코어엔 들어가지만 득점 순위에서는 뺀다
+  const goals = read("goals.csv")
+    .filter((r) => r["자책골"] !== "Y")
+    .map((r) => ({ matchId: r["경기번호"], team: r["팀"], player: r["선수"], goals: Number(r["골"] || 1) }));
+  const goalRecorded = new Set(read("goals.csv").map((r) => r["경기번호"]));
+
+  return { id, name: `제${id}회 연세배 아마추어 축구대회`, teams, matches, goals, goalRecorded, manualOrder: {} };
 }

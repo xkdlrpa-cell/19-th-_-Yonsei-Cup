@@ -22,7 +22,8 @@ FC연세가 운영하는 교내 축구대회(연세배)의 일정·결과, 조�
 
 - `data/19/matches.csv` 경기 39개 (인스타 게시물에서 수집, GS3-7은 FC SSE 몰수패 3:0)
 - `data/19/teams.csv` 23팀과 조
-- `data/19/goals.csv` 득점자 (19회는 기록 없음, 비어 있음)
+- `data/19/goals.csv` 득점 80골 (경기 기록지 있는 20경기만, 1행=1골, 자책골 표시)
+- `data/19/cards.csv` 경고·퇴장 20건 (전부 토너먼트 경기)
 - `data/19/standings_reference.csv` 검증용 정답 순위표
 
 1단계에서는 화면이 이 CSV를 바로 읽는다. 2단계에서 Supabase로 옮긴다.

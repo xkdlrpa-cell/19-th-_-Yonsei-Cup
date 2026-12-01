@@ -52,6 +52,21 @@ create table goals (
   team text not null,
   player text not null,
   goals int not null default 1 check (goals > 0),
+  shirt_number text,
+  minute text,                        -- 기록지의 득점 시각
+  own_goal boolean not null default false, -- 자책골: 스코어엔 포함, 득점 순위에선 제외
+  foreign key (tournament_id, match_id) references matches(tournament_id, id) on delete cascade
+);
+
+create table cards (
+  id bigint generated always as identity primary key,
+  tournament_id text not null,
+  match_id text not null,
+  team text not null,
+  player text,
+  shirt_number text,
+  card text not null check (card in ('경고','퇴장')),
+  minute text,
   foreign key (tournament_id, match_id) references matches(tournament_id, id) on delete cascade
 );
 
@@ -60,9 +75,11 @@ alter table tournaments enable row level security;
 alter table teams enable row level security;
 alter table matches enable row level security;
 alter table goals enable row level security;
+alter table cards enable row level security;
 
 create policy "public read" on tournaments for select using (true);
 create policy "public read" on teams for select using (true);
 create policy "public read" on matches for select using (true);
 create policy "public read" on goals for select using (true);
+create policy "public read" on cards for select using (true);
 -- 운영진 쓰기 정책은 2단계(운영진 로그인)에서 추가한다. 그 전까지는 대시보드에서만 수정 가능.

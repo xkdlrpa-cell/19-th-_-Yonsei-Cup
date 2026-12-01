@@ -8,6 +8,11 @@ const fmt = (d: string) => {
 
 export default function SchedulePage() {
   const t = loadTournament();
+  const scorersOf = (id: string) => {
+    const c = new Map<string, number>();
+    for (const g of t.goals.filter((g) => g.matchId === id)) c.set(g.player, (c.get(g.player) ?? 0) + g.goals);
+    return [...c].map(([p, n]) => (n > 1 ? `${p} ${n}` : p));
+  };
   const byDate = new Map<string, typeof t.matches>();
   for (const m of [...t.matches].sort((a, b) => (a.date + (a.time ?? "99")).localeCompare(b.date + (b.time ?? "99")))) {
     byDate.set(m.date, [...(byDate.get(m.date) ?? []), m]);
@@ -19,7 +24,7 @@ export default function SchedulePage() {
       {[...byDate].map(([date, ms]) => (
         <section key={date}>
           <h2>{fmt(date)}</h2>
-          <div className="grid">{ms.map((m) => <MatchCard key={m.id} m={m} />)}</div>
+          <div className="grid">{ms.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(m.id)} />)}</div>
         </section>
       ))}
     </>
