@@ -38,7 +38,7 @@ export function matchFromRow(r: any): Match {
     zdp: r.zdp_name ? { team: r.zdp_team ?? "", number: r.zdp_number ?? "", name: r.zdp_name } : null,
     source: r.source_url,
     note: r.note,
-    updatedBy: r.updated_by,
+    updatedBy: r.updated_by ?? null,
     updatedAt: r.updated_at,
   };
 }
@@ -53,9 +53,14 @@ export const cardFromRow = (r: any): Card => ({
   card: r.card, minute: r.minute,
 });
 
+// 공개로 읽을 수 있는 경기 열 (updated_by·edit_reason은 운영진 전용, 마이그레이션 20261201020000 참고)
+export const MATCH_COLUMNS =
+  "tournament_id,id,match_date,match_time,stage,division,group_name,home_team,away_team,home_score,away_score," +
+  "home_pk,away_pk,forfeit,original_home_score,original_away_score,excluded,excluded_reason,zdp_team,zdp_number,zdp_name,source_url,note,updated_at";
+
 export async function fetchTournamentFromSupabase(id: string, client?: SupabaseClient): Promise<Tournament> {
   const sb = client ?? createClient(URL!, KEY!, { auth: { persistSession: false } });
-  const q = (table: string) => sb.from(table).select("*").eq("tournament_id", id);
+  const q = (table: string) => sb.from(table).select((table === "matches" ? MATCH_COLUMNS : "*") as "*").eq("tournament_id", id);
   const [tr, teams, matches, goals, cards] = await Promise.all([
     sb.from("tournaments").select("*").eq("id", id).single(),
     q("teams"), q("matches"), q("goals"), q("cards"),

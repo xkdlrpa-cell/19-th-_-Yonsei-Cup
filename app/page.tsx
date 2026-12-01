@@ -61,12 +61,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <section>
           <h2>다음 경기</h2>
           {upcoming.length === 0 ? <div className="card muted">남은 경기가 없습니다. 대회가 끝났습니다.</div> : upcoming.map((m) => <MatchCard key={m.id} m={m} />)}
-          <h2>득점 1위</h2>
+          <h2>{cov.complete < cov.total ? "확인된 기록 기준 최다 득점" : "득점 1위"}</h2>
           <div className="card">
             {topScorers.length === 0 ? <span className="muted">득점 기록 없음</span> : (
               <>
                 <div className="champ-name" style={{ fontSize: 20 }}>{topScorers.map((s) => `${s.player} (${s.team})`).join(", ")}</div>
-                <div className="muted">{topScorers[0].goals}골{cov.complete < cov.total && ` · 기록 확보된 ${cov.complete}/${cov.total}경기 기준, 득점왕과 다를 수 있음`}</div>
+                <div className="muted">{topScorers[0].goals}골{cov.complete < cov.total && ` · 득점 기록이 있는 ${cov.complete}/${cov.total}경기만 집계. 공식 득점왕이 아닙니다`}</div>
               </>
             )}
           </div>

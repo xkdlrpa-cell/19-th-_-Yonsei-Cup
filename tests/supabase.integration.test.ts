@@ -23,8 +23,11 @@ async function signedIn(acc: typeof ADMIN) {
   if (error) throw error;
   return c;
 }
+// updated_by는 공개 열이 아니라서 service(관리 키)로만 직접 읽힌다
 const score = async (c: SupabaseClient) =>
-  (await c.from("matches").select("home_score,away_score,updated_by,updated_at").eq("tournament_id", "19").eq("id", MATCH).single()).data!;
+  (await c.from("matches").select("home_score,away_score,updated_at").eq("tournament_id", "19").eq("id", MATCH).single()).data!;
+const editor = async (c: SupabaseClient) =>
+  (await c.from("matches").select("updated_by").eq("tournament_id", "19").eq("id", MATCH).single()).data!.updated_by;
 
 describe.skipIf(!run)("Supabase 권한·데이터 흐름", () => {
   let service: SupabaseClient, anon: SupabaseClient, user: SupabaseClient, admin: SupabaseClient;
@@ -62,6 +65,15 @@ describe.skipIf(!run)("Supabase 권한·데이터 흐름", () => {
     expect(strip(computeGroupStandings(db.teams, db.matches, db.manualOrder))).toBe(strip(computeGroupStandings(csv.teams, csv.matches, csv.manualOrder)));
   });
 
+  it("운영진 이메일·수정 사유는 비로그인·일반 계정이 못 읽는다", async () => {
+    for (const c of [anon, user]) {
+      expect((await c.from("matches").select("updated_by").eq("tournament_id", "19").limit(1)).error).not.toBeNull();
+      expect((await c.from("matches").select("edit_reason").eq("tournament_id", "19").limit(1)).error).not.toBeNull();
+      expect((await c.rpc("match_editors", { t: "19" })).data ?? []).toHaveLength(0);
+    }
+    expect(((await admin.rpc("match_editors", { t: "19" })).data ?? []).length).toBe(39);
+  });
+
   it("비로그인: 읽기 가능, 수정·추가 불가", async () => {
     expect((await score(anon)).home_score).toBe(8);
     await anon.from("matches").update({ home_score: 0 }).eq("tournament_id", "19").eq("id", MATCH);
@@ -83,7 +95,7 @@ describe.skipIf(!run)("Supabase 권한·데이터 흐름", () => {
     const { error } = await admin.from("matches").update({ home_score: 1, away_score: 1 }).eq("tournament_id", "19").eq("id", MATCH);
     expect(error).toBeNull();
     const after = await score(anon);
-    expect([after.home_score, after.away_score, after.updated_by]).toEqual([1, 1, ADMIN.email]);
+    expect([after.home_score, after.away_score, await editor(service)]).toEqual([1, 1, ADMIN.email]);
     expect(new Date(after.updated_at).getTime()).toBeGreaterThan(new Date(before.updated_at).getTime());
 
     // 공개 화면이 쓰는 같은 함수로 다시 계산하면 A조 순위가 바뀐 결과를 반영한다
@@ -98,7 +110,7 @@ describe.skipIf(!run)("Supabase 권한·데이터 흐름", () => {
     expect(ins.error).toBeNull();
     const after = await score(anon);
     expect(new Date(after.updated_at).getTime()).toBeGreaterThan(new Date(before.updated_at).getTime());
-    expect(after.updated_by).toBe(ADMIN.email);
+    expect(await editor(service)).toBe(ADMIN.email);
     expect((await admin.from("goals").delete().eq("id", ins.data!.id)).error).toBeNull();
   });
 });

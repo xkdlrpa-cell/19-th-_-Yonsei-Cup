@@ -31,7 +31,8 @@ if (process.argv[2] === "signup") {
 const results = [];
 const check = (name, ok, detail = "") => { results.push({ name, ok, detail }); console.log(`${ok ? "✅" : "❌"} ${name}${detail ? ` (${detail})` : ""}`); };
 const signIn = async (acc) => { const c = client(); const { error } = await c.auth.signInWithPassword(acc); if (error) throw new Error(`${acc.email} 로그인 실패: ${error.message}`); return c; };
-const row = async (c) => (await c.from("matches").select("home_score,away_score,updated_by").eq("tournament_id", T).eq("id", M).single()).data;
+const row = async (c) => (await c.from("matches").select("home_score,away_score").eq("tournament_id", T).eq("id", M).single()).data;
+const editorOf = async (c) => ((await c.rpc("match_editors", { t: T })).data ?? []).find((e) => e.id === M)?.updated_by;
 const logCount = async (c) => (await c.from("audit_logs").select("id", { count: "exact", head: true }).eq("tournament_id", T).eq("match_id", M)).count ?? 0;
 
 async function sitePoints() {
@@ -74,6 +75,8 @@ for (const [who, c] of [["비로그인", anon], ["일반 계정", user]]) {
   check(`${who} 득점 추가 차단`, g.error !== null);
   const logs = (await c.from("audit_logs").select("id").eq("tournament_id", T)).data ?? [];
   check(`${who} 변경 이력 열람 차단`, logs.length === 0);
+  const col = await c.from("matches").select("updated_by,edit_reason").eq("tournament_id", T).limit(1);
+  check(`${who} 운영진 이메일·수정 사유 열람 차단`, col.error !== null && !(await editorOf(c)));
 }
 const me = (await user.auth.getUser()).data.user;
 check("일반 계정 스스로 운영진 등록 차단", (await user.from("admins").insert({ user_id: me.id, email: USER.email })).error !== null);
@@ -86,7 +89,7 @@ const save = async (h, a, reason) => {
 };
 let err = await save(2, 1, "점검: 입력");
 let r = await row(admin);
-check("운영진 결과 입력 (2:1)", !err && r.home_score === 2 && r.away_score === 1 && r.updated_by === ADMIN.email, err?.message ?? `수정자 ${r.updated_by}`);
+check("운영진 결과 입력 (2:1)", !err && r.home_score === 2 && r.away_score === 1 && (await editorOf(admin)) === ADMIN.email, err?.message ?? `수정자 ${await editorOf(admin)}`);
 await expectSite("입력 후 A 3점", 3, 0);
 
 err = await save(1, 2, "점검: 정정");
