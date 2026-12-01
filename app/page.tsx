@@ -71,13 +71,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <div className="dash">
         <section>
-          <div className="sec-head"><span className="eyebrow">Latest</span><h2>최근 경기</h2></div>
+          <div className="sec-head"><h2>최근 경기</h2></div>
           {recent.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(m.id)} />)}
         </section>
         <section>
-          <div className="sec-head"><span className="eyebrow">Next</span><h2>다음 경기</h2></div>
+          <div className="sec-head"><h2>다음 경기</h2></div>
           {upcoming.length === 0 ? <div className="card empty">남은 경기가 없습니다. 대회가 끝났습니다.</div> : upcoming.map((m) => <MatchCard key={m.id} m={m} />)}
-          <div className="sec-head"><span className="eyebrow">Goals</span><h2>{cov.complete < cov.total ? "확인된 기록 기준 최다 득점" : "득점 1위"}</h2></div>
+          <div className="sec-head"><h2>{cov.complete < cov.total ? "확인된 기록 기준 최다 득점" : "득점 1위"}</h2></div>
           <div className="card scorer">
             {topScorers.length === 0 ? <span className="muted">득점 기록 없음</span> : (
               <>
@@ -97,7 +97,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </section>
       </div>
 
-      <div className="sec-head" id="schedule"><span className="eyebrow">Fixtures &amp; Results</span><h2>전체 일정·결과</h2></div>
+      <div className="sec-head" id="schedule"><h2>전체 일정·결과</h2></div>
       {[...byDate].map(([date, ms]) => (
         <section key={date} className="day">
           <h3 className="day-head">{fmt(date)}<span>{ms.length}경기</span></h3>
