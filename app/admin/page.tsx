@@ -4,7 +4,7 @@
 // 쓰기 권한은 화면이 아니라 DB 권한(RLS, admins 표)이 막는다. 이 화면은 입력을 편하게 할 뿐이다.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import { cardFromRow, getBrowserClient, goalFromRow, matchFromRow, supabaseConfigured } from "@/lib/supabase";
+import { cardFromRow, getBrowserClient, goalFromRow, MATCH_COLUMNS, matchFromRow, supabaseConfigured } from "@/lib/supabase";
 import { validateMatch } from "@/lib/validate";
 import type { Card, Goal, Match } from "@/lib/types";
 
@@ -82,9 +82,13 @@ function Editor({ sb }: { sb: SupabaseClient }) {
   const [onlyEmpty, setOnlyEmpty] = useState(false);
   useEffect(() => { sb.from("tournaments").select("id,name").order("id").then(({ data }) => setTournaments(data ?? [])); }, [sb]);
   const load = useCallback(async () => {
-    const { data, error } = await sb.from("matches").select("*").eq("tournament_id", TOURNAMENT);
+    const [{ data, error }, editors] = await Promise.all([
+      sb.from("matches").select(MATCH_COLUMNS as "*").eq("tournament_id", TOURNAMENT),
+      sb.rpc("match_editors", { t: TOURNAMENT }),
+    ]);
     if (error) throw error;
-    setMatches(data.map(matchFromRow).sort((a, b) => (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? ""))));
+    const by = new Map(((editors.data ?? []) as { id: string; updated_by: string | null }[]).map((e) => [e.id, e.updated_by]));
+    setMatches(data.map((r: any) => matchFromRow({ ...r, updated_by: by.get(r.id) ?? null })).sort((a, b) => (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? ""))));
   }, [sb, TOURNAMENT]);
   useEffect(() => { load(); }, [load]);
 
@@ -176,17 +180,29 @@ function MatchForm({ sb, tournament: TOURNAMENT, match, onSaved }: { sb: Supabas
     if (errors.length) { setMsg({ errors }); return; }
     if (saving) return; // 두 번 누름 방지
     setSaving(true);
-    const { error } = await sb.from("matches").update({
-      match_date: m.date, match_time: m.time || null,
-      home_score: m.homeScore, away_score: m.awayScore, home_pk: m.homePk, away_pk: m.awayPk,
-      forfeit: m.forfeit, original_home_score: m.originalHomeScore, original_away_score: m.originalAwayScore,
-      excluded: m.excluded, excluded_reason: m.excludedReason || null,
-      zdp_team: m.zdp?.team || null, zdp_number: m.zdp?.number || null, zdp_name: m.zdp?.name || null,
-      note: m.note || null,
-      edit_reason: reason.trim() || null,
-    }).eq("tournament_id", TOURNAMENT).eq("id", m.id);
-    setSaving(false);
-    if (error) setMsg({ errors: [`저장 실패: ${error.message}`] });
+    setMsg({});
+    // 실패하면 성공 표시를 하지 않고, 입력한 값(m)은 그대로 둔다. 다시 누르면 같은 값으로 재시도된다.
+    let failure: string | null = null;
+    try {
+      const { data, error } = await sb.from("matches").update({
+        match_date: m.date, match_time: m.time || null,
+        home_score: m.homeScore, away_score: m.awayScore, home_pk: m.homePk, away_pk: m.awayPk,
+        forfeit: m.forfeit, original_home_score: m.originalHomeScore, original_away_score: m.originalAwayScore,
+        excluded: m.excluded, excluded_reason: m.excludedReason || null,
+        zdp_team: m.zdp?.team || null, zdp_number: m.zdp?.number || null, zdp_name: m.zdp?.name || null,
+        note: m.note || null,
+        edit_reason: reason.trim() || null,
+      }).eq("tournament_id", TOURNAMENT).eq("id", m.id).select("id, home_score, away_score");
+      if (error) failure = error.message;
+      // 권한이 없거나 로그인이 풀리면 오류 없이 0건이 바뀔 수 있다. 실제로 바뀐 행이 돌아왔는지 확인한다.
+      else if (!data || data.length !== 1) failure = "저장되지 않았습니다. 로그인이 풀렸거나 운영진 권한이 없습니다. 다시 로그인해 주세요.";
+      else if (data[0].home_score !== m.homeScore || data[0].away_score !== m.awayScore) failure = "서버에 저장된 스코어가 입력값과 다릅니다. 새로고침 후 확인해 주세요.";
+    } catch (e) {
+      failure = `네트워크 오류로 저장하지 못했습니다 (${e instanceof Error ? e.message : "연결 끊김"}). 입력값은 그대로 있으니 연결을 확인하고 다시 저장해 주세요.`;
+    } finally {
+      setSaving(false);
+    }
+    if (failure) setMsg({ errors: [`저장 실패: ${failure}`] });
     else {
       setMsg({ ok: `저장 완료 · ${new Date().toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul" })} · 순위표·대진표에 바로 반영됩니다.` });
       setSaved(m); setReason(""); setHistoryKey((k) => k + 1); onSaved();
