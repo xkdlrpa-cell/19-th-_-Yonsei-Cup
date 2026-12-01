@@ -29,7 +29,7 @@ export interface Match {
   homeRed: number;
   awayYellow: number;
   awayRed: number;
-  zdp: { team: string; number: string; name: string } | null; // 경기별 수훈선수
+  zdp: { team: string; number: string; name: string } | null; // 경기별 ZDP
   source: string | null;
   note: string | null;
   updatedBy: string | null; // 마지막 수정자

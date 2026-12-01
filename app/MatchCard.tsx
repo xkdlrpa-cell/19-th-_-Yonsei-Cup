@@ -22,7 +22,7 @@ export default function MatchCard({ m, scorers = [] }: { m: Match; scorers?: str
         <span className={w === m.away ? "win" : ""}>{m.away}</span>
       </div>
       {scorers.length > 0 && <div className="zdp">득점 · {scorers.join(", ")}</div>}
-      {m.zdp && <div className="zdp">ZDP 수훈선수 · {m.zdp.team} {m.zdp.number}번 {m.zdp.name}</div>}
+      {m.zdp && <div className="zdp">ZDP · {m.zdp.team} {m.zdp.number}번 {m.zdp.name}</div>}
       {m.forfeit && (
         <div className="note">
           {w === m.home ? m.away : m.home} 몰수패 · 공식 스코어 {m.homeScore}:{m.awayScore}
