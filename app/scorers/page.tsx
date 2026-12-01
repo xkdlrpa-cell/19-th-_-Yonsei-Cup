@@ -1,4 +1,5 @@
 import { getTournament } from "@/lib/data";
+import TestBanner from "../TestBanner";
 
 export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
 import { computeScorers, goalCoverage } from "@/lib/scorers";
@@ -10,8 +11,8 @@ export default async function ScorersPage({ searchParams }: { searchParams: Prom
   const partial = cov.complete < cov.total;
   return (
     <>
-      {t.id !== (process.env.NEXT_PUBLIC_TOURNAMENT_ID ?? "19") && <div className="card note">점검용 대회 화면입니다 ({t.name}). 실제 대회 기록이 아닙니다.</div>}
-      <h1>{partial ? "득점 기록 (부분 집계)" : "득점 순위"}</h1>
+      <TestBanner id={t.id} name={t.name} />
+      <div className="page-head"><span className="eyebrow">Goals</span><h1>{partial ? "득점 기록 (부분 집계)" : "득점 순위"}</h1></div>
       {partial && (
         <div className="card coverage">
           <div className="big">{cov.complete}<span>/{cov.total}경기</span></div>
@@ -26,10 +27,10 @@ export default async function ScorersPage({ searchParams }: { searchParams: Prom
       {rows.length === 0 ? (
         <div className="card">득점자 기록이 아직 없습니다. 운영진이 경기별 득점자를 입력하면 여기에 자동으로 집계됩니다.</div>
       ) : (
-        <div className="card">
+        <div className="card group">
           <table>
             <thead><tr><th>#</th><th style={{ textAlign: "left" }}>선수</th><th style={{ textAlign: "left" }}>팀</th><th>골</th></tr></thead>
-            <tbody>{rows.map((r) => <tr key={r.team + r.player}><td>{r.rank}</td><td className="team">{r.player}</td><td className="team">{r.team}</td><td><b>{r.goals}</b></td></tr>)}</tbody>
+            <tbody>{rows.map((r) => <tr key={r.team + r.player}><td className="rk">{r.rank}</td><td className="team"><b>{r.player}</b></td><td className="team muted-cell">{r.team}</td><td className="pts">{r.goals}</td></tr>)}</tbody>
           </table>
         </div>
       )}
