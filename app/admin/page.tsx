@@ -8,7 +8,7 @@ import { cardFromRow, getBrowserClient, goalFromRow, matchFromRow, supabaseConfi
 import { validateMatch } from "@/lib/validate";
 import type { Card, Goal, Match } from "@/lib/types";
 
-const TOURNAMENT = process.env.NEXT_PUBLIC_TOURNAMENT_ID ?? "19";
+const DEFAULT_TOURNAMENT = process.env.NEXT_PUBLIC_TOURNAMENT_ID ?? "19";
 
 export default function AdminPage() {
   if (!supabaseConfigured()) {
@@ -75,19 +75,26 @@ function Login({ sb }: { sb: SupabaseClient }) {
 }
 
 function Editor({ sb }: { sb: SupabaseClient }) {
+  const [tournaments, setTournaments] = useState<{ id: string; name: string }[]>([]);
+  const [TOURNAMENT, setTournament] = useState(DEFAULT_TOURNAMENT);
   const [matches, setMatches] = useState<Match[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => { sb.from("tournaments").select("id,name").order("id").then(({ data }) => setTournaments(data ?? [])); }, [sb]);
   const load = useCallback(async () => {
     const { data, error } = await sb.from("matches").select("*").eq("tournament_id", TOURNAMENT);
     if (error) throw error;
     setMatches(data.map(matchFromRow).sort((a, b) => (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? ""))));
-  }, [sb]);
+  }, [sb, TOURNAMENT]);
   useEffect(() => { load(); }, [load]);
 
   const current = matches.find((m) => m.id === selected) ?? null;
   return (
     <div className="cols">
       <div className="list">
+        <label>대회</label>
+        <select value={TOURNAMENT} onChange={(e) => { setTournament(e.target.value); setSelected(null); }}>
+          {tournaments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>
         <h2>경기 선택</h2>
         {matches.map((m) => (
           <button key={m.id} className={m.id === selected ? "sel" : ""} onClick={() => setSelected(m.id)}>
@@ -96,7 +103,7 @@ function Editor({ sb }: { sb: SupabaseClient }) {
           </button>
         ))}
       </div>
-      <div>{current ? <MatchForm key={current.id} sb={sb} match={current} onSaved={load} /> : <p className="muted">왼쪽에서 경기를 고르세요.</p>}</div>
+      <div>{current ? <MatchForm key={TOURNAMENT + current.id} sb={sb} tournament={TOURNAMENT} match={current} onSaved={load} /> : <p className="muted">왼쪽에서 경기를 고르세요.</p>}</div>
     </div>
   );
 }
@@ -104,11 +111,13 @@ function Editor({ sb }: { sb: SupabaseClient }) {
 const toNum = (v: string) => (v.trim() === "" ? null : Number(v));
 const str = (v: number | null) => (v === null ? "" : String(v));
 
-function MatchForm({ sb, match, onSaved }: { sb: SupabaseClient; match: Match; onSaved: () => void }) {
+function MatchForm({ sb, tournament: TOURNAMENT, match, onSaved }: { sb: SupabaseClient; tournament: string; match: Match; onSaved: () => void }) {
   const [m, setM] = useState<Match>(match);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
   const [msg, setMsg] = useState<{ ok?: string; errors?: string[] }>({});
+  const [reason, setReason] = useState("");
+  const [historyKey, setHistoryKey] = useState(0);
   const set = <K extends keyof Match>(k: K, v: Match[K]) => setM((p) => ({ ...p, [k]: v }));
 
   const loadRecords = useCallback(async () => {
@@ -118,7 +127,8 @@ function MatchForm({ sb, match, onSaved }: { sb: SupabaseClient; match: Match; o
     ]);
     setGoals((g.data ?? []).map(goalFromRow));
     setCards((c.data ?? []).map(cardFromRow));
-  }, [sb, match.id]);
+    setHistoryKey((k) => k + 1);
+  }, [sb, match.id, TOURNAMENT]);
   useEffect(() => { loadRecords(); }, [loadRecords]);
 
   const goalSum = useMemo(() => ({
@@ -136,9 +146,10 @@ function MatchForm({ sb, match, onSaved }: { sb: SupabaseClient; match: Match; o
       excluded: m.excluded, excluded_reason: m.excludedReason || null,
       zdp_team: m.zdp?.team || null, zdp_number: m.zdp?.number || null, zdp_name: m.zdp?.name || null,
       note: m.note || null,
+      edit_reason: reason.trim() || null,
     }).eq("tournament_id", TOURNAMENT).eq("id", m.id);
     if (error) setMsg({ errors: [`저장 실패: ${error.message}`] });
-    else { setMsg({ ok: "저장했습니다. 공개 화면에 바로 반영됩니다." }); onSaved(); }
+    else { setMsg({ ok: "저장했습니다. 공개 화면에 바로 반영됩니다." }); setReason(""); setHistoryKey((k) => k + 1); onSaved(); }
   }
 
   return (
@@ -181,18 +192,66 @@ function MatchForm({ sb, match, onSaved }: { sb: SupabaseClient; match: Match; o
       </div>
       <label>비고</label><input value={m.note ?? ""} onChange={(e) => set("note", e.target.value)} />
 
+      <label>수정 사유 (정정할 때 적어 두면 변경 이력에 같이 남습니다)</label>
+      <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="예: 경기 기록지 확인 후 정정" />
+
       {errors.length > 0 && <ul className="err">{errors.map((x) => <li key={x}>{x}</li>)}</ul>}
       {warnings.length > 0 && <ul className="note">{warnings.map((x) => <li key={x}>{x}</li>)}</ul>}
       <p><button onClick={save} disabled={errors.length > 0}>결과 저장</button></p>
       {msg.ok && <p className="ok">{msg.ok}</p>}
       {msg.errors && <ul className="err">{msg.errors.map((x) => <li key={x}>{x}</li>)}</ul>}
 
-      <Records sb={sb} match={m} goals={goals} cards={cards} reload={() => { loadRecords(); onSaved(); }} />
+      <Records sb={sb} tournament={TOURNAMENT} match={m} goals={goals} cards={cards} reload={() => { loadRecords(); onSaved(); }} />
+      <History key={historyKey} sb={sb} tournament={TOURNAMENT} matchId={m.id} />
     </div>
   );
 }
 
-function Records({ sb, match, goals, cards, reload }: { sb: SupabaseClient; match: Match; goals: Goal[]; cards: Card[]; reload: () => void }) {
+const LABELS: Record<string, string> = {
+  home_score: "홈 득점", away_score: "원정 득점", home_pk: "홈 승부차기", away_pk: "원정 승부차기",
+  forfeit: "몰수", original_home_score: "실제 홈 득점", original_away_score: "실제 원정 득점",
+  excluded: "순위 제외", excluded_reason: "제외 사유",
+};
+const show = (v: unknown) => (v === null || v === undefined ? "없음" : v === true ? "예" : v === false ? "아니오" : String(v));
+
+type Log = { id: number; table_name: string; action: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null; reason: string | null; changed_by: string; changed_at: string };
+
+// 변경 이력: 바뀌기 전 → 바뀐 뒤. 복구가 필요하면 '전' 값을 보고 다시 입력한다.
+function History({ sb, tournament, matchId }: { sb: SupabaseClient; tournament: string; matchId: string }) {
+  const [logs, setLogs] = useState<Log[] | null>(null);
+  useEffect(() => {
+    sb.from("audit_logs").select("*").eq("tournament_id", tournament).eq("match_id", matchId)
+      .order("changed_at", { ascending: false }).limit(50)
+      .then(({ data }) => setLogs((data as Log[]) ?? []));
+  }, [sb, tournament, matchId]);
+  if (!logs) return null;
+  const describe = (l: Log) => {
+    if (l.table_name === "matches") {
+      return Object.keys(LABELS).filter((k) => l.after && k in l.after).map((k) => `${LABELS[k] ?? k} ${show(l.before?.[k])} → ${show(l.after?.[k])}`).join(", ");
+    }
+    const r = (l.after ?? l.before) as Record<string, unknown>;
+    const what = l.table_name === "goals" ? `골 ${r.team} ${r.player}${r.own_goal ? "(자책골)" : ""}` : `${r.card} ${r.team} ${r.player ?? ""}`;
+    return `${what} ${l.action === "insert" ? "추가" : l.action === "delete" ? "삭제" : "수정"}`;
+  };
+  return (
+    <>
+      <h2>변경 이력</h2>
+      {logs.length === 0 ? <p className="muted">아직 수정 기록이 없습니다.</p> : (
+        <table><tbody>
+          {logs.map((l) => (
+            <tr key={l.id}>
+              <td className="team" style={{ whiteSpace: "nowrap" }}>{new Date(l.changed_at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
+              <td className="team">{describe(l)}{l.reason && <div className="muted">사유: {l.reason}</div>}</td>
+              <td className="team muted">{l.changed_by}</td>
+            </tr>
+          ))}
+        </tbody></table>
+      )}
+    </>
+  );
+}
+
+function Records({ sb, tournament: TOURNAMENT, match, goals, cards, reload }: { sb: SupabaseClient; tournament: string; match: Match; goals: Goal[]; cards: Card[]; reload: () => void }) {
   const [g, setG] = useState({ team: match.home, player: "", shirt: "", minute: "", own: false });
   const [c, setC] = useState({ team: match.home, player: "", shirt: "", minute: "", card: "경고" });
   const [err, setErr] = useState("");

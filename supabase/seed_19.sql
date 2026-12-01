@@ -162,3 +162,5 @@ insert into cards (tournament_id, match_id, team, player, shirt_number, card, mi
 insert into cards (tournament_id, match_id, team, player, shirt_number, card, minute) values ('19', 'F1', 'FC연세 Y', '(이름 미기재)', '2', '경고', '19:32');
 insert into cards (tournament_id, match_id, team, player, shirt_number, card, minute) values ('19', 'F1', 'FC연세 Y', '배경훈', '18', '경고', '19:53');
 insert into cards (tournament_id, match_id, team, player, shirt_number, card, minute) values ('19', 'F1', '킥스', '이웅희', '72', '퇴장', '18:45');
+-- 초기 데이터 입력은 변경 이력에서 뺀다
+delete from audit_logs where tournament_id = '19';

@@ -4,8 +4,8 @@ export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 
 import { bracketByDivision, expectedQuarterFinals } from "@/lib/bracket";
 import { computeGroupStandings, winnerOf } from "@/lib/standings";
 
-export default async function BracketPage() {
-  const t = await getTournament();
+export default async function BracketPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+  const t = await getTournament((await searchParams).t);
   const expected = expectedQuarterFinals(computeGroupStandings(t.teams, t.matches, t.manualOrder), t.matches);
   return (
     <>

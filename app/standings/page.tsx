@@ -3,8 +3,8 @@ import { getTournament } from "@/lib/data";
 export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
 import { computeGroupStandings } from "@/lib/standings";
 
-export default async function StandingsPage() {
-  const t = await getTournament();
+export default async function StandingsPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+  const t = await getTournament((await searchParams).t);
   const groups = computeGroupStandings(t.teams, t.matches, t.manualOrder);
   return (
     <>
@@ -18,7 +18,7 @@ export default async function StandingsPage() {
               <thead><tr><th>#</th><th style={{ textAlign: "left" }}>팀</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득실</th><th>승점</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.team} className={r.rank === 1 ? "q1" : r.rank === 2 ? "q2" : ""}>
+                  <tr key={r.team} data-team={r.team} data-rank={r.rank} data-points={r.points} className={r.rank === 1 ? "q1" : r.rank === 2 ? "q2" : ""}>
                     <td>{r.rank}</td>
                     <td className="team">{r.team}{r.tiedWith.length > 0 && <span className="note"> (동률·운영진 지정 필요)</span>}</td>
                     <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td>

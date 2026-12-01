@@ -27,3 +27,4 @@ for (const m of read("matches.csv")) {
 for (const g of read("goals.csv")) out.push(`insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', ${v(g["경기번호"])}, ${v(g["팀"])}, ${v(g["선수"])}, ${v(g["골"] || 1, true)}, ${v(g["배번"])}, ${v(g["시간"])}, ${g["자책골"] === "Y"});`);
 for (const c of read("cards.csv")) out.push(`insert into cards (tournament_id, match_id, team, player, shirt_number, card, minute) values ('19', ${v(c["경기번호"])}, ${v(c["팀"])}, ${v(c["선수"])}, ${v(c["배번"])}, ${v(c["카드"])}, ${v(c["시간"])});`);
 console.log(out.join("\n"));
+console.log("-- 초기 데이터 입력은 변경 이력에서 뺀다\ndelete from audit_logs where tournament_id = '19';");

@@ -5,6 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "연세배 아마추어 축구대회",
   description: "FC연세 주최 연세배 경기 일정·결과·순위표",
+  robots: { index: false, follow: false }, // 비공개 시연 단계: 검색엔진 노출 차단
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

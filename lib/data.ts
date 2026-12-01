@@ -7,8 +7,11 @@ import type { Card, Goal, Match, Stage, Team, Tournament } from "./types";
 
 // 데이터 출처만 다르고, 화면·계산은 같은 Tournament 구조를 쓴다.
 // Supabase 환경변수가 있으면 DB, 없으면 저장소 CSV(data/<회차>)를 읽는다.
-export async function getTournament(id = "19"): Promise<Tournament> {
-  return supabaseConfigured() ? fetchTournamentFromSupabase(id) : loadTournamentFromCsv(id);
+// 주소 뒤 ?t=test 처럼 회차를 고를 수 있다 (점검용 테스트 대회). 없으면 기본 회차.
+export async function getTournament(requested?: string): Promise<Tournament> {
+  const fallback = process.env.NEXT_PUBLIC_TOURNAMENT_ID ?? "19";
+  const id = requested && /^[a-z0-9]{1,20}$/.test(requested) ? requested : fallback;
+  return supabaseConfigured() ? fetchTournamentFromSupabase(id) : loadTournamentFromCsv(fallback);
 }
 
 const num = (s: string | undefined) => (s === undefined || s === "" ? null : Number(s));

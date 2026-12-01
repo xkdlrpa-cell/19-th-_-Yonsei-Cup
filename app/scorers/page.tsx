@@ -3,8 +3,8 @@ import { getTournament } from "@/lib/data";
 export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
 import { computeScorers, goalCoverage } from "@/lib/scorers";
 
-export default async function ScorersPage() {
-  const t = await getTournament();
+export default async function ScorersPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+  const t = await getTournament((await searchParams).t);
   const rows = computeScorers(t.goals);
   const cov = goalCoverage(t.matches, t.goals);
   const partial = cov.complete < cov.total;
