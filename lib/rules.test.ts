@@ -137,3 +137,20 @@ describe("운영진 입력 검증", () => {
     expect([r.errors.length, r.warnings.length]).toEqual([0, 1]);
   });
 });
+
+import { formOf, podium, upcomingMatches } from "./summary";
+describe("홈·순위표 요약", () => {
+  it("결승·3위전에서 우승·준우승·3위를 뽑고, 결승 전이면 비워 둔다", () => {
+    const f = mk("P", "Q", 1, 1, { stage: "결승", division: "1위부", group: null, homePk: 4, awayPk: 5 });
+    const t3 = mk("R", "S", 2, 0, { stage: "3위결정전", division: "1위부", group: null });
+    expect(podium([f, t3])[0]).toMatchObject({ champion: "Q", runnerUp: "P", third: "R" });
+    expect(podium([])[1]).toMatchObject({ champion: null });
+  });
+  it("최근 경기 결과는 시간 순서, 순위 제외 경기는 빠진다", () => {
+    const ms = [mk("P", "Q", 2, 0, { date: "2027-11-03" }), mk("R", "P", 1, 1, { date: "2027-11-01" }), mk("P", "S", 0, 1, { date: "2027-11-05", excluded: true })];
+    expect(formOf("P", ms).map((f) => f.result)).toEqual(["D", "W"]);
+  });
+  it("다음 경기는 미입력·미몰수 경기만", () => {
+    expect(upcomingMatches([mk("P", "Q", null, null), mk("P", "R", 1, 0)]).length).toBe(1);
+  });
+});

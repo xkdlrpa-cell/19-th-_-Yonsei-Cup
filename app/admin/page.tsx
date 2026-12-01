@@ -79,6 +79,7 @@ function Editor({ sb }: { sb: SupabaseClient }) {
   const [TOURNAMENT, setTournament] = useState(DEFAULT_TOURNAMENT);
   const [matches, setMatches] = useState<Match[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [onlyEmpty, setOnlyEmpty] = useState(false);
   useEffect(() => { sb.from("tournaments").select("id,name").order("id").then(({ data }) => setTournaments(data ?? [])); }, [sb]);
   const load = useCallback(async () => {
     const { data, error } = await sb.from("matches").select("*").eq("tournament_id", TOURNAMENT);
@@ -89,21 +90,37 @@ function Editor({ sb }: { sb: SupabaseClient }) {
 
   const current = matches.find((m) => m.id === selected) ?? null;
   return (
-    <div className="cols">
+    <div className={`cols ${current ? "picked" : ""}`}>
       <div className="list">
         <label>대회</label>
         <select value={TOURNAMENT} onChange={(e) => { setTournament(e.target.value); setSelected(null); }}>
           {tournaments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
         <h2>경기 선택</h2>
-        {matches.map((m) => (
+        <label style={{ marginTop: 0 }}><input type="checkbox" style={{ width: "auto" }} checked={onlyEmpty} onChange={(e) => setOnlyEmpty(e.target.checked)} /> 결과 미입력 경기만</label>
+        {matches.filter((m) => !onlyEmpty || m.homeScore === null).map((m) => (
           <button key={m.id} className={m.id === selected ? "sel" : ""} onClick={() => setSelected(m.id)}>
             <span className="muted">{m.id} · {m.date.slice(5)}</span><br />
             {m.home} {m.homeScore ?? "-"}:{m.awayScore ?? "-"} {m.away}
           </button>
         ))}
       </div>
-      <div>{current ? <MatchForm key={TOURNAMENT + current.id} sb={sb} tournament={TOURNAMENT} match={current} onSaved={load} /> : <p className="muted">왼쪽에서 경기를 고르세요.</p>}</div>
+      <div>{current && <button className="ghost back" onClick={() => setSelected(null)}>← 경기 목록</button>}{current ? <MatchForm key={TOURNAMENT + current.id} sb={sb} tournament={TOURNAMENT} match={current} onSaved={load} /> : <p className="muted">왼쪽에서 경기를 고르세요.</p>}</div>
+    </div>
+  );
+}
+
+// 큰 −/+ 버튼 스코어 입력 (휴대전화 현장 입력용)
+function Stepper({ label, value, onChange, disabled }: { label: string; value: number | null; onChange: (v: number | null) => void; disabled?: boolean }) {
+  const v = value ?? 0;
+  return (
+    <div className="stepper">
+      <div className="team-label">{label}</div>
+      <div className="num">{value ?? "-"}</div>
+      <div className="btns">
+        <button aria-label={`${label} 1점 빼기`} disabled={disabled || value === null || v === 0} onClick={() => onChange(v - 1)}>−</button>
+        <button aria-label={`${label} 1점 더하기`} disabled={disabled} onClick={() => onChange(v + 1)}>+</button>
+      </div>
     </div>
   );
 }
@@ -113,12 +130,30 @@ const str = (v: number | null) => (v === null ? "" : String(v));
 
 function MatchForm({ sb, tournament: TOURNAMENT, match, onSaved }: { sb: SupabaseClient; tournament: string; match: Match; onSaved: () => void }) {
   const [m, setM] = useState<Match>(match);
+  const [pkMode, setPkMode] = useState(false);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
   const [msg, setMsg] = useState<{ ok?: string; errors?: string[] }>({});
   const [reason, setReason] = useState("");
   const [historyKey, setHistoryKey] = useState(0);
   const set = <K extends keyof Match>(k: K, v: Match[K]) => setM((p) => ({ ...p, [k]: v }));
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<Match>(match); // 마지막으로 저장된 상태 (변경 여부 판단)
+  const dirty = JSON.stringify({ ...m, zdp: m.zdp }) !== JSON.stringify(saved) || reason.trim() !== "";
+  const status = m.forfeit ? "forfeit" : m.homePk !== null || m.awayPk !== null ? "pk" : pkMode ? "pk" : "normal";
+  function setStatus(next: "normal" | "pk" | "forfeit") {
+    setPkMode(next === "pk");
+    setM((p) => ({
+      ...p,
+      forfeit: next === "forfeit",
+      homePk: next === "pk" ? p.homePk ?? 0 : null,
+      awayPk: next === "pk" ? p.awayPk ?? 0 : null,
+      homeScore: next === "forfeit" && !(p.homeScore === 3 && p.awayScore === 0) && !(p.homeScore === 0 && p.awayScore === 3) ? null : p.homeScore,
+      awayScore: next === "forfeit" && !(p.homeScore === 3 && p.awayScore === 0) && !(p.homeScore === 0 && p.awayScore === 3) ? null : p.awayScore,
+      originalHomeScore: next === "forfeit" ? p.originalHomeScore ?? p.homeScore : null,
+      originalAwayScore: next === "forfeit" ? p.originalAwayScore ?? p.awayScore : null,
+    }));
+  }
 
   const loadRecords = useCallback(async () => {
     const [g, c] = await Promise.all([
@@ -139,6 +174,8 @@ function MatchForm({ sb, tournament: TOURNAMENT, match, onSaved }: { sb: Supabas
 
   async function save() {
     if (errors.length) { setMsg({ errors }); return; }
+    if (saving) return; // 두 번 누름 방지
+    setSaving(true);
     const { error } = await sb.from("matches").update({
       match_date: m.date, match_time: m.time || null,
       home_score: m.homeScore, away_score: m.awayScore, home_pk: m.homePk, away_pk: m.awayPk,
@@ -148,8 +185,12 @@ function MatchForm({ sb, tournament: TOURNAMENT, match, onSaved }: { sb: Supabas
       note: m.note || null,
       edit_reason: reason.trim() || null,
     }).eq("tournament_id", TOURNAMENT).eq("id", m.id);
+    setSaving(false);
     if (error) setMsg({ errors: [`저장 실패: ${error.message}`] });
-    else { setMsg({ ok: "저장했습니다. 공개 화면에 바로 반영됩니다." }); setReason(""); setHistoryKey((k) => k + 1); onSaved(); }
+    else {
+      setMsg({ ok: `저장 완료 · ${new Date().toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul" })} · 순위표·대진표에 바로 반영됩니다.` });
+      setSaved(m); setReason(""); setHistoryKey((k) => k + 1); onSaved();
+    }
   }
 
   return (
@@ -157,47 +198,70 @@ function MatchForm({ sb, tournament: TOURNAMENT, match, onSaved }: { sb: Supabas
       <h2 style={{ marginTop: 0 }}>{m.id} · {m.stage === "조별리그" ? `${m.group}조` : `${m.division} ${m.stage}`}</h2>
       <p className="muted">마지막 수정: {match.updatedBy ?? "-"} · {match.updatedAt ? new Date(match.updatedAt).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }) : "-"}</p>
 
-      <div className="row">
-        <div><label>날짜</label><input type="date" value={m.date} onChange={(e) => set("date", e.target.value)} /></div>
-        <div><label>시간</label><input type="time" value={m.time ?? ""} onChange={(e) => set("time", e.target.value || null)} /></div>
+      <div className="scoreboard">
+        <Stepper label={m.home} value={m.homeScore} onChange={(v) => setM((p) => ({ ...p, homeScore: v, awayScore: p.awayScore ?? 0 }))} disabled={m.forfeit} />
+        <div className="vs">:</div>
+        <Stepper label={m.away} value={m.awayScore} onChange={(v) => setM((p) => ({ ...p, awayScore: v, homeScore: p.homeScore ?? 0 }))} disabled={m.forfeit} />
       </div>
-
-      <div className="row">
-        <div><label>{m.home} 득점</label><input inputMode="numeric" value={str(m.homeScore)} onChange={(e) => set("homeScore", toNum(e.target.value))} /></div>
-        <div><label>{m.away} 득점</label><input inputMode="numeric" value={str(m.awayScore)} onChange={(e) => set("awayScore", toNum(e.target.value))} /></div>
-        {m.stage !== "조별리그" && <>
-          <div><label>승부차기 {m.home}</label><input inputMode="numeric" value={str(m.homePk)} onChange={(e) => set("homePk", toNum(e.target.value))} /></div>
-          <div><label>승부차기 {m.away}</label><input inputMode="numeric" value={str(m.awayPk)} onChange={(e) => set("awayPk", toNum(e.target.value))} /></div>
-        </>}
-      </div>
-
-      <label><input type="checkbox" style={{ width: "auto" }} checked={m.forfeit} onChange={(e) => set("forfeit", e.target.checked)} /> 몰수 경기 (공식 스코어는 3:0 / 0:3으로 입력)</label>
-      {m.forfeit && (
-        <div className="row">
-          <div><label>실제 경기 {m.home} (있으면)</label><input inputMode="numeric" value={str(m.originalHomeScore)} onChange={(e) => set("originalHomeScore", toNum(e.target.value))} /></div>
-          <div><label>실제 경기 {m.away} (있으면)</label><input inputMode="numeric" value={str(m.originalAwayScore)} onChange={(e) => set("originalAwayScore", toNum(e.target.value))} /></div>
-        </div>
+      {m.homeScore !== null && !m.forfeit && (
+        <p style={{ textAlign: "center", margin: 0 }}><button className="ghost small" onClick={() => setM((p) => ({ ...p, homeScore: null, awayScore: null, homePk: null, awayPk: null }))}>결과 비우기 (미입력으로)</button></p>
       )}
 
-      <label><input type="checkbox" style={{ width: "auto" }} checked={m.excluded} onChange={(e) => set("excluded", e.target.checked)} /> 순위 계산에서 제외 (실격 등)</label>
-      {m.excluded && <><label>제외 사유</label><input value={m.excludedReason ?? ""} onChange={(e) => set("excludedReason", e.target.value)} /></>}
-
-      <div className="row">
-        <div><label>ZDP 팀</label>
-          <select value={m.zdp?.team ?? ""} onChange={(e) => set("zdp", { team: e.target.value, number: m.zdp?.number ?? "", name: m.zdp?.name ?? "" })}>
-            <option value="">-</option><option>{m.home}</option><option>{m.away}</option>
-          </select></div>
-        <div><label>ZDP 배번</label><input value={m.zdp?.number ?? ""} onChange={(e) => set("zdp", { team: m.zdp?.team ?? "", number: e.target.value, name: m.zdp?.name ?? "" })} /></div>
-        <div><label>ZDP 이름</label><input value={m.zdp?.name ?? ""} onChange={(e) => set("zdp", { team: m.zdp?.team ?? "", number: m.zdp?.number ?? "", name: e.target.value })} /></div>
+      <label>경기 상태</label>
+      <div className="seg">
+        <button className={status === "normal" ? "on" : ""} onClick={() => setStatus("normal")}>정상</button>
+        {m.stage !== "조별리그" && <button className={status === "pk" ? "on" : ""} onClick={() => setStatus("pk")}>승부차기</button>}
+        <button className={status === "forfeit" ? "on" : ""} onClick={() => setStatus("forfeit")}>몰수</button>
       </div>
-      <label>비고</label><input value={m.note ?? ""} onChange={(e) => set("note", e.target.value)} />
+
+      {status === "pk" && (
+        <div className="scoreboard small">
+          <Stepper label={`PK ${m.home}`} value={m.homePk} onChange={(v) => set("homePk", v)} />
+          <div className="vs">:</div>
+          <Stepper label={`PK ${m.away}`} value={m.awayPk} onChange={(v) => set("awayPk", v)} />
+        </div>
+      )}
+      {status === "forfeit" && (
+        <>
+          <label>몰수패 팀 (공식 스코어 3:0 자동 입력)</label>
+          <div className="seg">
+            <button className={m.homeScore === 0 && m.awayScore === 3 ? "on" : ""} onClick={() => setM((p) => ({ ...p, homeScore: 0, awayScore: 3 }))}>{m.home}</button>
+            <button className={m.homeScore === 3 && m.awayScore === 0 ? "on" : ""} onClick={() => setM((p) => ({ ...p, homeScore: 3, awayScore: 0 }))}>{m.away}</button>
+          </div>
+          <div className="row">
+            <div><label>실제 경기 {m.home} (있으면)</label><input inputMode="numeric" value={str(m.originalHomeScore)} onChange={(e) => set("originalHomeScore", toNum(e.target.value))} /></div>
+            <div><label>실제 경기 {m.away} (있으면)</label><input inputMode="numeric" value={str(m.originalAwayScore)} onChange={(e) => set("originalAwayScore", toNum(e.target.value))} /></div>
+          </div>
+        </>
+      )}
+
+      <details className="more">
+        <summary>날짜·시간, ZDP, 순위 제외, 비고</summary>
+        <div className="row">
+          <div><label>날짜</label><input type="date" value={m.date} onChange={(e) => set("date", e.target.value)} /></div>
+          <div><label>시간</label><input type="time" value={m.time ?? ""} onChange={(e) => set("time", e.target.value || null)} /></div>
+        </div>
+        <div className="row">
+          <div><label>ZDP 팀</label>
+            <select value={m.zdp?.team ?? ""} onChange={(e) => set("zdp", { team: e.target.value, number: m.zdp?.number ?? "", name: m.zdp?.name ?? "" })}>
+              <option value="">-</option><option>{m.home}</option><option>{m.away}</option>
+            </select></div>
+          <div><label>ZDP 배번</label><input value={m.zdp?.number ?? ""} onChange={(e) => set("zdp", { team: m.zdp?.team ?? "", number: e.target.value, name: m.zdp?.name ?? "" })} /></div>
+          <div><label>ZDP 이름</label><input value={m.zdp?.name ?? ""} onChange={(e) => set("zdp", { team: m.zdp?.team ?? "", number: m.zdp?.number ?? "", name: e.target.value })} /></div>
+        </div>
+        <label><input type="checkbox" style={{ width: "auto" }} checked={m.excluded} onChange={(e) => set("excluded", e.target.checked)} /> 순위 계산에서 제외 (실격 등)</label>
+        {m.excluded && <><label>제외 사유</label><input value={m.excludedReason ?? ""} onChange={(e) => set("excludedReason", e.target.value)} /></>}
+        <label>비고</label><input value={m.note ?? ""} onChange={(e) => set("note", e.target.value)} />
+      </details>
 
       <label>수정 사유 (정정할 때 적어 두면 변경 이력에 같이 남습니다)</label>
       <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="예: 경기 기록지 확인 후 정정" />
 
       {errors.length > 0 && <ul className="err">{errors.map((x) => <li key={x}>{x}</li>)}</ul>}
       {warnings.length > 0 && <ul className="note">{warnings.map((x) => <li key={x}>{x}</li>)}</ul>}
-      <p><button onClick={save} disabled={errors.length > 0}>결과 저장</button></p>
+      <div className="savebar">
+        <button onClick={save} disabled={errors.length > 0 || saving || !dirty}>{saving ? "저장 중…" : dirty ? "결과 저장" : "변경 없음"}</button>
+      </div>
       {msg.ok && <p className="ok">{msg.ok}</p>}
       {msg.errors && <ul className="err">{msg.errors.map((x) => <li key={x}>{x}</li>)}</ul>}
 

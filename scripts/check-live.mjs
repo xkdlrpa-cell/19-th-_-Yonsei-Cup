@@ -100,7 +100,13 @@ check("변경 이력에 전후 값·사유·수정자 기록", last && last.befo
   last ? `${JSON.stringify(last.before)} → ${JSON.stringify(last.after)}` : "이력 없음");
 
 const tamper = await admin.from("audit_logs").delete().eq("id", last?.id ?? -1).select();
-check("운영진도 변경 이력 삭제 불가", (tamper.data ?? []).length === 0);
+const stillThere = (await admin.from("audit_logs").select("id").eq("id", last?.id ?? -1)).data ?? [];
+check("운영진도 변경 이력 삭제 불가", (tamper.data ?? []).length === 0 && stillThere.length === 1);
+await admin.from("audit_logs").update({ reason: "조작" }).eq("id", last?.id ?? -1);
+const after = (await admin.from("audit_logs").select("reason").eq("id", last?.id ?? -1).single()).data;
+check("운영진도 변경 이력 수정 불가", after?.reason === "점검: 정정");
+const forged = await admin.from("audit_logs").insert({ tournament_id: T, match_id: M, table_name: "matches", action: "update", changed_by: "가짜" });
+check("변경 이력 직접 추가(위조) 불가", forged.error !== null);
 
 err = await save(original.home_score, original.away_score, "점검: 원상복구");
 r = await row(admin);
