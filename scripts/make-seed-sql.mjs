@@ -1,0 +1,28 @@
+// data/19/*.csv → Supabase에 넣을 INSERT 문 생성: npm run seed:sql
+import fs from "node:fs";
+
+function parseCsv(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  const s = text.replace(/^﻿/, "");
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (q) { if (c === '"' && s[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n") { row.push(cell); cell = ""; if (row.some(Boolean)) rows.push(row); row = []; }
+    else if (c !== "\r") cell += c;
+  }
+  row.push(cell); if (row.some(Boolean)) rows.push(row);
+  const [h, ...b] = rows;
+  return b.map((r) => Object.fromEntries(h.map((k, i) => [k, (r[i] ?? "").trim()])));
+}
+const v = (x, num = false) => (x === "" || x == null ? "null" : num ? Number(x) : `'${String(x).replace(/'/g, "''")}'`);
+const read = (f) => parseCsv(fs.readFileSync(`data/19/${f}`, "utf8"));
+
+const out = ["-- 제19회 연세배 데이터 (자동 생성)", "insert into tournaments (id, name, start_date, end_date) values ('19', '제19회 연세배 아마추어 축구대회', '2026-11-01', '2026-11-29');"];
+for (const t of read("teams.csv")) out.push(`insert into teams (tournament_id, name, group_name, affiliation) values ('19', ${v(t["팀"])}, ${v(t["조"])}, ${v(t["소속"])});`);
+for (const m of read("matches.csv")) {
+  out.push(`insert into matches (tournament_id, id, match_date, match_time, stage, division, group_name, home_team, away_team, home_score, away_score, home_pk, away_pk, forfeit, zdp_team, zdp_number, zdp_name, source_url, note) values ('19', ${v(m["경기번호"])}, ${v(m["날짜"])}, ${v(m["시간"])}, ${v(m["단계"])}, ${v(m["부"])}, ${v(m["조"])}, ${v(m["홈팀"])}, ${v(m["원정팀"])}, ${v(m["홈득점"], true)}, ${v(m["원정득점"], true)}, ${v(m["승부차기_홈"], true)}, ${v(m["승부차기_원정"], true)}, ${m["몰수"] === "Y"}, ${v(m["ZDP_팀"])}, ${v(m["ZDP_배번"])}, ${v(m["ZDP_이름"])}, ${v(m["출처"])}, ${v(m["비고"])});`);
+}
+for (const g of read("goals.csv")) out.push(`insert into goals (tournament_id, match_id, team, player, goals) values ('19', ${v(g["경기번호"])}, ${v(g["팀"])}, ${v(g["선수"])}, ${v(g["골"] || 1, true)});`);
+console.log(out.join("\n"));
