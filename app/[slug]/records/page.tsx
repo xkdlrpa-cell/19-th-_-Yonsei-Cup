@@ -53,10 +53,10 @@ function TeamTab({ t, base, sort: raw }: { t: T; base: string; sort?: string }) 
           <div className="card leader" key={l.label}>
             <div className="leader-label">{l.label}</div>
             <div className="leader-main">
-              {l.teams.length > 0 && <span className="leader-name">{l.teams[0]}{l.teams.length > 1 && <small> 외 {l.teams.length - 1}팀</small>}</span>}
+              {l.teams.length > 3 ? <span className="leader-name">{l.teams.length}팀 공동</span> : l.teams.length > 0 && <span className="leader-name">{l.teams[0]}{l.teams.length > 1 && <small> 외 {l.teams.length - 1}팀</small>}</span>}
               <span className="leader-value">{l.value}</span>
             </div>
-            <div className="leader-sub">{l.teams.length > 1 && l.teams.length <= 3 ? `공동: ${l.teams.join(", ")}` : l.teams.length > 3 ? `${l.teams.length}팀 공동 · ${l.sub}` : l.sub}</div>
+            <div className="leader-sub">{l.teams.length > 1 && l.teams.length <= 3 ? `공동: ${l.teams.join(", ")}` : l.sub}</div>
           </div>
         ))}
       </div>
@@ -141,10 +141,10 @@ function PlayerTab({ t, meta, base, cat: raw }: { t: T; meta: M; base: string; c
               {ps.length === 0 ? <div className="leader-sub">기록 없음</div> : (
                 <>
                   <div className="leader-main">
-                    <span className="leader-name"><PlayerName name={ps[0].player} />{ps.length > 1 && <small> 외 {ps.length - 1}명</small>}</span>
+                    <span className="leader-name">{ps.length > 3 ? `${ps.length}명 공동` : <><PlayerName name={ps[0].player} />{ps.length > 1 && <small> 외 {ps.length - 1}명</small>}</>}</span>
                     <span className="leader-value">{PLAYER_CATS[c].key(ps[0])}<small>{unit}</small></span>
                   </div>
-                  <div className="leader-sub">{ps.length > 3 ? `${ps.length}명 공동` : ps.length > 1 ? `공동: ${ps.map((p) => `${p.player.replace(/\?+/g, "○")}(${p.team})`).join(", ")}` : ps[0].team}</div>
+                  <div className="leader-sub">{ps.length > 3 ? "모두 같은 기록" : ps.length > 1 ? `공동: ${ps.map((p) => `${p.player.replace(/\?+/g, "○")}(${p.team})`).join(", ")}` : ps[0].team}</div>
                 </>
               )}
             </div>
