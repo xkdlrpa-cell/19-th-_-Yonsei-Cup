@@ -79,7 +79,7 @@ insert into goals (tournament_id, match_id, team, player, goals, shirt_number, m
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS1-2', 'FC연세 Y', '박규도', 1, '57', '13:54', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS1-2', 'FC연세 Y', '박규도', 1, '57', '13:57', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS1-3', 'WTF', '천용환', 1, '17', '14:07', false);
-insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS1-3', 'WTF', '권경윤', 1, '16', '14:43', false);
+insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS1-3', 'WTF', '권경륜', 1, '16', '14:43', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS1-3', 'WTF', '최한서', 1, '6', '14:49', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS1-4', 'FC VERDE', '허재원', 1, '57', '15:05', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS1-5', 'FC 언디피터블', '박성규', 1, '19', '전반 14''', false);
@@ -144,8 +144,8 @@ insert into goals (tournament_id, match_id, team, player, goals, shirt_number, m
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'QF1-3', '킥스', '지민재', 1, '67', '19:50', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'QF1-3', '킥스', '김민중', 1, '27', '20:10', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'QF1-3', '킥스', '지민재', 1, '67', '20:22', false);
-insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'QF1-3', 'WTF', '권경윤', 1, '16', '20:03', false);
-insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'QF1-3', 'WTF', '권경윤', 1, '16', '20:25', false);
+insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'QF1-3', 'WTF', '권경륜', 1, '16', '20:03', false);
+insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'QF1-3', 'WTF', '권경륜', 1, '16', '20:25', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'SF1-1', 'FC연세 Y', '이희수', 1, '23', '17:20', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'SF1-1', 'FC연세 Y', 'Joakim', 1, '16', '17:59', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'SF1-1', 'FC 드림포스', '김윤', 1, '12', '17:18', false);
