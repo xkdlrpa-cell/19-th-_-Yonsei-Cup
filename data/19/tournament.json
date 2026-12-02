@@ -1,0 +1,30 @@
+{
+  "id": "19",
+  "slug": "yonsei-19",
+  "name": "제19회 연세배 아마추어 축구대회",
+  "series": "연세배",
+  "edition": 19,
+  "organizer": "FC연세",
+  "venue": "연세대학교 신촌캠퍼스 대운동장",
+  "startDate": "2026-11-01",
+  "endDate": "2026-11-29",
+  "status": "종료",
+  "rules": {
+    "format": "groups_knockout",
+    "points": { "win": 3, "draw": 1, "loss": 0 },
+    "tiebreakers": ["points", "goal_diff", "goals_for", "fair_play", "manual"],
+    "fairPlay": { "yellow": -1, "red": -3 },
+    "forfeit": { "winnerScore": 3, "loserScore": 0, "voidTeamRecord": false },
+    "knockout": { "divisions": ["1위부", "2위부"], "extraTimeFromRound": "4강" }
+  },
+  "branding": {
+    "primary": "#0b1d3f",
+    "secondary": "#12306a",
+    "accent": "#c8a24a",
+    "logo": "/fc-yonsei-mark-white.png",
+    "favicon": "/fc-yonsei-mark-black.png",
+    "organizerLabel": "FC YONSEI",
+    "footerNote": "주최 FC연세 (연세대학교 중앙 축구동아리)",
+    "source": "FC연세 공식 인스타그램 게시물·경기 기록지"
+  }
+}

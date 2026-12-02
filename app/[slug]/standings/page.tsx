@@ -1,18 +1,19 @@
-import { getTournament } from "@/lib/data";
-import TestBanner from "../TestBanner";
+import TestBanner from "../../TestBanner";
+import { loadTournamentPage, type SlugParams } from "../context";
 
 export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
 import { computeGroupStandings } from "@/lib/standings";
 import { formOf } from "@/lib/summary";
+import { describeTiebreakers } from "@/lib/tournament-rules";
 
-export default async function StandingsPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
-  const t = await getTournament((await searchParams).t);
+export default async function StandingsPage(props: SlugParams) {
+  const { meta, t } = await loadTournamentPage(props);
   const groups = computeGroupStandings(t.teams, t.matches, t.manualOrder);
   return (
     <>
-      <TestBanner id={t.id} name={t.name} />
+      <TestBanner meta={meta} />
       <div className="page-head"><h1>조별 순위</h1>
-      <p>경기 결과에서 자동 계산. 순위 기준: 승점(승3·무1) → 골득실 → 다득점 → 페어플레이(경고 −1, 퇴장 −3) → 승자승·추첨(운영진 지정). 조 1위는 1위부, 2위는 2위부 8강.</p></div>
+      <p>경기 결과에서 자동 계산. 순위 기준: {describeTiebreakers(meta.rules)}. 조 1위는 1위부, 2위는 2위부 8강.</p></div>
       <div className="legend">
         <span><i style={{ background: "var(--accent)" }} />1위 → 1위부 8강</span>
         <span><i style={{ background: "var(--q2)" }} />2위 → 2위부 8강</span>

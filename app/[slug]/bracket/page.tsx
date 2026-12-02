@@ -1,17 +1,17 @@
-import { getTournament } from "@/lib/data";
-import TestBanner from "../TestBanner";
+import TestBanner from "../../TestBanner";
+import { loadTournamentPage, type SlugParams } from "../context";
 
 export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
 import { bracketByDivision, expectedQuarterFinals } from "@/lib/bracket";
 import { computeGroupStandings, winnerOf } from "@/lib/standings";
 import type { Match } from "@/lib/types";
 
-export default async function BracketPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
-  const t = await getTournament((await searchParams).t);
+export default async function BracketPage(props: SlugParams) {
+  const { meta, t } = await loadTournamentPage(props);
   const expected = expectedQuarterFinals(computeGroupStandings(t.teams, t.matches, t.manualOrder), t.matches);
   return (
     <>
-      <TestBanner id={t.id} name={t.name} />
+      <TestBanner meta={meta} />
       <div className="page-head"><h1>대진표</h1>
       <p>8강은 A–B, C–D, E–F, G–H 조끼리. 8강 동점은 바로 승부차기, 4강 이상은 연장 후 승부차기.</p></div>
       {bracketByDivision(t.matches).map(({ division, rounds }) => (

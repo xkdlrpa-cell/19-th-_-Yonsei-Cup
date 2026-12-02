@@ -3,12 +3,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-const LINKS = [
-  { href: "/", label: "홈" },
-  { href: "/#schedule", label: "일정·결과" },
-  { href: "/standings", label: "조별 순위" },
-  { href: "/bracket", label: "대진표" },
-  { href: "/scorers", label: "득점 기록" },
+// 대회 안의 메뉴. 주소는 모두 /<대회 주소 이름>/... 아래에 있다
+const linksOf = (base: string) => [
+  { href: base, label: "홈" },
+  { href: `${base}#schedule`, label: "일정·결과" },
+  { href: `${base}/standings`, label: "조별 순위" },
+  { href: `${base}/bracket`, label: "대진표" },
+  { href: `${base}/scorers`, label: "득점 기록" },
 ];
 
 // 홈 안의 '전체 일정·결과' 구역이 화면 위쪽에 닿았는지 (주소의 #schedule 또는 스크롤 위치로 판단)
@@ -29,17 +30,19 @@ function useInSchedule(active: boolean) {
   return inside;
 }
 
-export default function Nav() {
+export default function Nav({ slug }: { slug: string }) {
   const path = usePathname();
-  const inSchedule = useInSchedule(path === "/");
+  const base = `/${slug}`;
+  const atHome = path === base;
+  const inSchedule = useInSchedule(atHome);
   const isOn = (href: string) => {
-    if (href === "/#schedule") return path === "/" && inSchedule;
-    if (href === "/") return path === "/" && !inSchedule;
+    if (href === `${base}#schedule`) return atHome && inSchedule;
+    if (href === base) return atHome && !inSchedule;
     return path.startsWith(href);
   };
   return (
     <nav className="tabs" aria-label="주 메뉴">
-      {LINKS.map((l) => {
+      {linksOf(base).map((l) => {
         const on = isOn(l.href);
         return <Link key={l.href} href={l.href} className={on ? "on" : ""} aria-current={on ? "page" : undefined}>{l.label}</Link>;
       })}

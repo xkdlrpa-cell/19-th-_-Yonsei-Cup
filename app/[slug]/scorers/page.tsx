@@ -1,17 +1,17 @@
-import { getTournament } from "@/lib/data";
-import TestBanner from "../TestBanner";
+import TestBanner from "../../TestBanner";
+import { loadTournamentPage, type SlugParams } from "../context";
 
 export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
 import { computeScorers, goalCoverage } from "@/lib/scorers";
 
-export default async function ScorersPage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
-  const t = await getTournament((await searchParams).t);
+export default async function ScorersPage(props: SlugParams) {
+  const { meta, t } = await loadTournamentPage(props);
   const rows = computeScorers(t.goals);
   const cov = goalCoverage(t.matches, t.goals);
   const partial = cov.complete < cov.total;
   return (
     <>
-      <TestBanner id={t.id} name={t.name} />
+      <TestBanner meta={meta} />
       <div className="page-head"><h1>{partial ? "득점 기록 (부분 집계)" : "득점 순위"}</h1></div>
       {partial && (
         <div className="card coverage">

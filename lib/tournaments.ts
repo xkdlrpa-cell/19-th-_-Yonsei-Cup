@@ -1,0 +1,72 @@
+// 대회 목록과 대회 정보(주소 이름·규칙·브랜딩). 경기 데이터는 lib/data.ts.
+import fs from "node:fs";
+import path from "node:path";
+import { cache } from "react";
+import { createClient } from "@supabase/supabase-js";
+import { parseRules, type TournamentRules } from "./tournament-rules";
+import { parseBranding, type Branding } from "./branding";
+import { supabaseConfigured } from "./supabase";
+
+export type TournamentStatus = "준비" | "진행" | "종료";
+
+export interface TournamentMeta {
+  id: string; // DB 키 ('19'). 경기·팀 데이터가 이 값으로 묶여 있다
+  slug: string; // 주소 이름 ('yonsei-19')
+  name: string;
+  series: string | null;
+  edition: number | null;
+  organizer: string | null;
+  venue: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  status: TournamentStatus;
+  listed: boolean;
+  rules: TournamentRules;
+  branding: Branding;
+}
+
+export const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export function metaFromRow(r: any): TournamentMeta {
+  const organizer = r.organizer ?? null;
+  return {
+    id: r.id, slug: r.slug ?? r.id, name: r.name,
+    series: r.series ?? null, edition: r.edition ?? null, organizer, venue: r.venue ?? null,
+    startDate: r.start_date ?? r.startDate ?? null, endDate: r.end_date ?? r.endDate ?? null,
+    status: (["준비", "진행", "종료"].includes(r.status) ? r.status : "준비") as TournamentStatus,
+    listed: r.listed ?? true,
+    rules: parseRules(r.rules),
+    branding: parseBranding(r.branding, organizer),
+  };
+}
+
+const anon = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+
+// CSV 모드: data/<id>/tournament.json 이 있는 폴더가 대회 하나
+function csvMetas(): TournamentMeta[] {
+  const root = path.join(process.cwd(), "data");
+  return fs.readdirSync(root)
+    .filter((d) => fs.existsSync(path.join(root, d, "tournament.json")))
+    .map((d) => metaFromRow(JSON.parse(fs.readFileSync(path.join(root, d, "tournament.json"), "utf8"))));
+}
+
+// 한 요청 안에서 레이아웃·페이지가 같이 불러도 한 번만 읽는다
+export const getTournamentMeta = cache(async (slug: string): Promise<TournamentMeta | null> => {
+  if (!SLUG_RE.test(slug)) return null;
+  if (!supabaseConfigured()) return csvMetas().find((m) => m.slug === slug) ?? null;
+  const { data, error } = await anon().from("tournaments").select("*").eq("slug", slug).maybeSingle();
+  if (error) throw new Error(`Supabase 조회 실패: ${error.message}`);
+  return data ? metaFromRow(data) : null;
+});
+
+const order = (a: TournamentMeta, b: TournamentMeta) =>
+  (b.startDate ?? "").localeCompare(a.startDate ?? "") || a.name.localeCompare(b.name, "ko");
+
+// 플랫폼 홈의 대회 목록 (listed = true인 공개 대회만)
+export async function listTournaments(): Promise<TournamentMeta[]> {
+  if (!supabaseConfigured()) return csvMetas().filter((m) => m.listed).sort(order);
+  const { data, error } = await anon().from("tournaments").select("*").eq("listed", true);
+  if (error) throw new Error(`Supabase 조회 실패: ${error.message}`);
+  return data.map(metaFromRow).sort(order);
+}
