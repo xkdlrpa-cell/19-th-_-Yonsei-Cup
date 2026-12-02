@@ -1,5 +1,5 @@
--- 제19회 연세배 데이터 (자동 생성)
-insert into tournaments (id, name, start_date, end_date) values ('19', '제19회 연세배 아마추어 축구대회', '2026-11-01', '2026-11-29');
+-- 제19회 연세배 데이터 (자동 생성: npm run seed:sql). 마이그레이션을 전부 실행한 뒤 실행한다.
+insert into tournaments (id, slug, name, series, edition, organizer, venue, start_date, end_date, status, rules, branding) values ('19', 'yonsei-19', '제19회 연세배 아마추어 축구대회', '연세배', 19, 'FC연세', '연세대학교 신촌캠퍼스 대운동장', '2026-11-01', '2026-11-29', '종료', '{"format":"groups_knockout","points":{"win":3,"draw":1,"loss":0},"tiebreakers":["points","goal_diff","goals_for","fair_play","manual"],"fairPlay":{"yellow":-1,"red":-3},"forfeit":{"winnerScore":3,"loserScore":0,"voidTeamRecord":false},"knockout":{"divisions":["1위부","2위부"],"extraTimeFromRound":"4강"}}'::jsonb, '{"primary":"#0b1d3f","secondary":"#12306a","accent":"#c8a24a","logo":"/fc-yonsei-mark-white.png","favicon":"/fc-yonsei-mark-black.png","organizerLabel":"FC YONSEI","footerNote":"주최 FC연세 (연세대학교 중앙 축구동아리)","source":"FC연세 공식 인스타그램 게시물·경기 기록지"}'::jsonb);
 insert into teams (tournament_id, name, group_name, affiliation) values ('19', 'FC연세 Y', 'A', null);
 insert into teams (tournament_id, name, group_name, affiliation) values ('19', 'CLT', 'A', null);
 insert into teams (tournament_id, name, group_name, affiliation) values ('19', '샤블스', 'A', null);

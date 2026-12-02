@@ -1,0 +1,64 @@
+// 대회별 규칙 설정값. DB tournaments.rules(jsonb) / data/<회차>/tournament.json 의 "rules".
+// 지금(2단계)은 저장·표시만 하고, 순위·대진 계산이 이 값을 읽는 건 다음 단계(규칙 엔진)에서 한다.
+export type Tiebreaker = "points" | "goal_diff" | "goals_for" | "fair_play" | "head_to_head" | "manual";
+
+export interface TournamentRules {
+  format: "groups_knockout" | "league" | "knockout"; // 조별리그→토너먼트 / 풀리그 / 단판 토너먼트
+  points: { win: number; draw: number; loss: number };
+  tiebreakers: Tiebreaker[];
+  fairPlay: { yellow: number; red: number } | null; // null이면 페어플레이 점수를 안 쓴다
+  forfeit: { winnerScore: number; loserScore: number; voidTeamRecord: boolean };
+  // 토너먼트 동점: extraTimeFromRound 라운드부터 연장 후 승부차기, 그 전은 바로 승부차기. null이면 전부 바로 승부차기
+  knockout: { divisions: string[]; extraTimeFromRound: string | null };
+}
+
+// 연세배형. 19회까지 코드에 박혀 있던 규칙과 같다.
+export const YONSEI_RULES: TournamentRules = {
+  format: "groups_knockout",
+  points: { win: 3, draw: 1, loss: 0 },
+  tiebreakers: ["points", "goal_diff", "goals_for", "fair_play", "manual"],
+  fairPlay: { yellow: -1, red: -3 },
+  forfeit: { winnerScore: 3, loserScore: 0, voidTeamRecord: false },
+  knockout: { divisions: ["1위부", "2위부"], extraTimeFromRound: "4강" },
+};
+
+const FORMATS = ["groups_knockout", "league", "knockout"] as const;
+const TIEBREAKERS: Tiebreaker[] = ["points", "goal_diff", "goals_for", "fair_play", "head_to_head", "manual"];
+const int = (v: unknown, d: number) => (typeof v === "number" && Number.isInteger(v) ? v : d);
+
+// DB에서 온 값은 비어 있거나 일부만 있을 수 있다. 빠진 칸은 연세배형 기본값으로 채운다.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export function parseRules(raw: any): TournamentRules {
+  const d = YONSEI_RULES;
+  const r = raw && typeof raw === "object" ? raw : {};
+  const tb = Array.isArray(r.tiebreakers) ? r.tiebreakers.filter((x: unknown): x is Tiebreaker => TIEBREAKERS.includes(x as Tiebreaker)) : [];
+  return {
+    format: FORMATS.includes(r.format) ? r.format : d.format,
+    points: { win: int(r.points?.win, d.points.win), draw: int(r.points?.draw, d.points.draw), loss: int(r.points?.loss, d.points.loss) },
+    tiebreakers: tb.length ? tb : d.tiebreakers,
+    fairPlay: r.fairPlay === null ? null : { yellow: int(r.fairPlay?.yellow, d.fairPlay!.yellow), red: int(r.fairPlay?.red, d.fairPlay!.red) },
+    forfeit: {
+      winnerScore: int(r.forfeit?.winnerScore, d.forfeit.winnerScore),
+      loserScore: int(r.forfeit?.loserScore, d.forfeit.loserScore),
+      voidTeamRecord: typeof r.forfeit?.voidTeamRecord === "boolean" ? r.forfeit.voidTeamRecord : d.forfeit.voidTeamRecord,
+    },
+    knockout: {
+      divisions: Array.isArray(r.knockout?.divisions) && r.knockout.divisions.every((x: unknown) => typeof x === "string") ? r.knockout.divisions : d.knockout.divisions,
+      extraTimeFromRound: r.knockout?.extraTimeFromRound === null ? null : typeof r.knockout?.extraTimeFromRound === "string" ? r.knockout.extraTimeFromRound : d.knockout.extraTimeFromRound,
+    },
+  };
+}
+
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
+const TB_LABEL: Record<Tiebreaker, (r: TournamentRules) => string> = {
+  points: (r) => `승점(승${r.points.win}·무${r.points.draw}${r.points.loss ? `·패${r.points.loss}` : ""})`,
+  goal_diff: () => "골득실",
+  goals_for: () => "다득점",
+  fair_play: (r) => (r.fairPlay ? `페어플레이(경고 ${signed(r.fairPlay.yellow)}, 퇴장 ${signed(r.fairPlay.red)})` : "페어플레이"),
+  head_to_head: () => "승자승",
+  manual: () => "승자승·추첨(운영진 지정)",
+};
+
+// 순위표 위 설명 문장. "승점(승3·무1) → 골득실 → … "
+export const describeTiebreakers = (r: TournamentRules) =>
+  r.tiebreakers.filter((t) => t !== "fair_play" || r.fairPlay).map((t) => TB_LABEL[t](r)).join(" → ");
