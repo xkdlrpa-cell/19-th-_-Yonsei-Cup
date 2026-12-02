@@ -3,11 +3,11 @@ import type { Card, Goal, Match } from "./types";
 
 // 기록지 CSV 가져오기 계획: 붙여 넣은 득점·카드 CSV를 검사하고, DB 함수 import_match_records에 넘길 행을 만든다.
 // CSV 형식은 저장소 data/19/goals.csv·cards.csv와 같다 (확인필요·비고 같은 나머지 열은 무시).
-//   득점: 경기번호,팀,선수,골,배번,시간,자책골   (1행 = 1골이 기본, 자책골은 Y)
+//   득점: 경기번호,팀,선수,골,배번,시간,자책골[,도움,도움배번]   (1행 = 1골이 기본, 자책골은 Y, 도움 열은 있을 때만)
 //   카드: 경기번호,팀,선수,카드,배번,시간       (카드는 경고/퇴장)
 // CSV에 나온 경기는 그 경기의 기존 득점(또는 카드)을 전부 지우고 CSV 내용으로 바꾼다.
 
-export type GoalRow = { match_id: string; team: string; player: string; goals: number; shirt_number: string; minute: string; own_goal: boolean };
+export type GoalRow = { match_id: string; team: string; player: string; goals: number; shirt_number: string; minute: string; own_goal: boolean; assist: string; assist_number: string };
 export type CardRow = { match_id: string; team: string; player: string; shirt_number: string; card: string; minute: string };
 
 export interface MatchPlan {
@@ -63,7 +63,11 @@ export function planSheetImport(goalsCsv: string, cardsCsv: string, matches: Mat
     const n = r["골"] ? Number(r["골"]) : 1;
     if (!Number.isInteger(n) || n < 1) { errors.push(`득점 ${i + 2}행: 골 수 '${r["골"]}'가 1 이상의 정수가 아닙니다.`); return; }
     if (!r["선수"]) { errors.push(`득점 ${i + 2}행: 선수 이름이 비어 있습니다.`); return; }
-    goalRows.push({ match_id: r["경기번호"], team: r["팀"], player: r["선수"], goals: n, shirt_number: r["배번"] ?? "", minute: r["시간"] ?? "", own_goal: r["자책골"] === "Y" });
+    const assist = (r["도움"] ?? "").trim();
+    if (assist && r["자책골"] === "Y") warnings.push(`득점 ${i + 2}행: 자책골에 도움이 적혀 있습니다 (도움은 기록에서 빠집니다).`);
+    if (assist && n > 1) warnings.push(`득점 ${i + 2}행: 골 ${n}개 행에 도움 1개가 적혀 있습니다. 도움은 1개로 셉니다 (골마다 나눠 적으면 정확합니다).`);
+    goalRows.push({ match_id: r["경기번호"], team: r["팀"], player: r["선수"], goals: n, shirt_number: r["배번"] ?? "", minute: r["시간"] ?? "", own_goal: r["자책골"] === "Y",
+      assist: r["자책골"] === "Y" ? "" : assist, assist_number: r["자책골"] === "Y" ? "" : (r["도움배번"] ?? "").trim() });
   });
 
   const cardRows: CardRow[] = [];

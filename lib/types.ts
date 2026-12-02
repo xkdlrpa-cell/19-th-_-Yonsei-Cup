@@ -45,6 +45,8 @@ export interface Goal {
   shirtNumber: string | null;
   minute: string | null;
   ownGoal: boolean; // 스코어엔 포함, 득점 순위에선 제외
+  assist: string | null; // 도움 선수 (기록지에 도움이 있는 대회만. 같은 팀 선수)
+  assistNumber: string | null;
 }
 
 export interface Card {

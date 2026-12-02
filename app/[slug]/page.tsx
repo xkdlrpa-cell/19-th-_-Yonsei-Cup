@@ -96,7 +96,7 @@ export default async function HomePage(props: SlugParams) {
           <div className="quick">
             <Link href={`/${meta.slug}/standings`}>조별 순위<span>→</span></Link>
             <Link href={`/${meta.slug}/bracket`}>대진표<span>→</span></Link>
-            <Link href={`/${meta.slug}/scorers`}>득점 기록<span>→</span></Link>
+            <Link href={`/${meta.slug}/records`}>팀·선수 기록<span>→</span></Link>
           </div>
         </section>
       </div>

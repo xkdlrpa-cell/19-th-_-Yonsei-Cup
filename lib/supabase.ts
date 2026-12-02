@@ -46,6 +46,7 @@ export function matchFromRow(r: any): Match {
 export const goalFromRow = (r: any): Goal => ({
   id: r.id, matchId: r.match_id, team: r.team, player: r.player, goals: r.goals,
   shirtNumber: r.shirt_number, minute: r.minute, ownGoal: r.own_goal,
+  assist: r.assist ?? null, assistNumber: r.assist_number ?? null,
 });
 
 export const cardFromRow = (r: any): Card => ({

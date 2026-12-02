@@ -18,6 +18,15 @@ describe("기록지 CSV 가져오기 계획", () => {
     expect(p.matches.filter((m) => m.scoreMismatch)).toEqual([]);
   });
 
+  it("도움 열은 선택: 있으면 이름·배번을 넘기고, 자책골 도움은 버린다", () => {
+    const g = "경기번호,팀,선수,배번,자책골,도움,도움배번\nGS1-1,킥스,가,6,,나,8\nGS1-1,킥스,다,,Y,라,\nGS1-1,킥스,마,,,,\n";
+    const p = planSheetImport(g, "", t.matches, empty);
+    expect(p.errors).toEqual([]);
+    expect(p.goalRows.map((r) => [r.player, r.assist, r.assist_number])).toEqual([["가", "나", "8"], ["다", "", ""], ["마", "", ""]]);
+    expect(p.warnings.some((w) => w.includes("자책골에 도움"))).toBe(true);
+    expect(planSheetImport(goalsCsv, "", t.matches, empty).goalRows.every((r) => r.assist === "")).toBe(true);
+  });
+
   it("이미 들어 있는 기록은 바뀐다고 알려 준다 (지우고 다시 넣기)", () => {
     const p = planSheetImport(goalsCsv, "", t.matches, { goals: t.goals, cards: t.cards });
     expect(p.matches.find((m) => m.match.id === "GS1-7")!.replacedGoals).toBe(11);

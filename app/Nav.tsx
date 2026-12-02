@@ -9,7 +9,7 @@ const linksOf = (base: string) => [
   { href: `${base}#schedule`, label: "일정·결과" },
   { href: `${base}/standings`, label: "조별 순위" },
   { href: `${base}/bracket`, label: "대진표" },
-  { href: `${base}/scorers`, label: "득점 기록" },
+  { href: `${base}/records`, label: "기록" },
 ];
 
 // 홈 안의 '전체 일정·결과' 구역이 화면 위쪽에 닿았는지 (주소의 #schedule 또는 스크롤 위치로 판단)

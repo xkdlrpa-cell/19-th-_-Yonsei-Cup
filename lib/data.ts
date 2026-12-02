@@ -49,6 +49,7 @@ export function loadTournamentFromCsv(id = "19"): Tournament {
   const goals: Goal[] = read("goals.csv").map((r) => ({
     matchId: r["경기번호"], team: r["팀"], player: r["선수"], goals: Number(r["골"] || 1),
     shirtNumber: r["배번"] || null, minute: r["시간"] || null, ownGoal: r["자책골"] === "Y",
+    assist: r["도움"] || null, assistNumber: r["도움배번"] || null,
   }));
 
   const cards: Card[] = read("cards.csv").map((r) => ({
