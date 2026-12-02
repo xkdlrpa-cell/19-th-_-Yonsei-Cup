@@ -1,16 +1,18 @@
 "use client";
 
 // 운영진 화면: 로그인 → 경기 선택 → 결과·득점자·카드 입력/정정.
-// 쓰기 권한은 화면이 아니라 DB 권한(RLS, admins 표)이 막는다. 이 화면은 입력을 편하게 할 뿐이다.
+// 쓰기 권한은 화면이 아니라 DB 권한(RLS)이 막는다. 대회별 운영진(tournament_admins)은 자기 대회만,
+// 플랫폼 관리자(admins)는 모든 대회를 고칠 수 있다. 이 화면은 입력을 편하게 할 뿐이다.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { cardFromRow, getBrowserClient, goalFromRow, MATCH_COLUMNS, matchFromRow, supabaseConfigured } from "@/lib/supabase";
 import { validateMatch } from "@/lib/validate";
 import type { Card, Goal, Match } from "@/lib/types";
 
-const DEFAULT_TOURNAMENT = process.env.NEXT_PUBLIC_TOURNAMENT_ID ?? "19";
+type MyTournament = { id: string; slug: string; name: string; role: "platform" | "owner" | "editor" };
 
-export default function AdminPage() {
+// initialTournament: 대회 주소(/yonsei-19/admin)로 들어오면 그 대회를 먼저 고른다
+export default function AdminApp({ initialTournament }: { initialTournament?: string }) {
   if (!supabaseConfigured()) {
     return (
       <div className="card">
@@ -18,12 +20,12 @@ export default function AdminPage() {
       </div>
     );
   }
-  return <Admin sb={getBrowserClient()} />;
+  return <Admin sb={getBrowserClient()} initialTournament={initialTournament} />;
 }
 
-function Admin({ sb }: { sb: SupabaseClient }) {
+function Admin({ sb, initialTournament }: { sb: SupabaseClient; initialTournament?: string }) {
   const [session, setSession] = useState<Session | null>(null);
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [mine, setMine] = useState<MyTournament[] | null>(null);
 
   useEffect(() => {
     sb.auth.getSession().then(({ data }) => setSession(data.session));
@@ -32,9 +34,8 @@ function Admin({ sb }: { sb: SupabaseClient }) {
   }, [sb]);
 
   useEffect(() => {
-    if (!session) { setIsAdmin(null); return; }
-    sb.from("admins").select("user_id").eq("user_id", session.user.id).maybeSingle()
-      .then(({ data }) => setIsAdmin(Boolean(data)));
+    if (!session) { setMine(null); return; }
+    sb.rpc("my_tournaments").then(({ data }) => setMine((data as MyTournament[]) ?? []));
   }, [sb, session]);
 
   if (!session) return <Login sb={sb} />;
@@ -43,8 +44,11 @@ function Admin({ sb }: { sb: SupabaseClient }) {
       <p className="muted">
         {session.user.email} 로그인됨 · <button className="ghost" onClick={() => sb.auth.signOut()}>로그아웃</button>
       </p>
-      {isAdmin === false && <div className="card err">이 계정은 운영진으로 등록되어 있지 않아 수정할 수 없습니다.</div>}
-      {isAdmin && <Editor sb={sb} />}
+      {mine?.length === 0 && <div className="card err">이 계정은 어떤 대회의 운영진으로도 등록되어 있지 않아 수정할 수 없습니다.</div>}
+      {mine && mine.length > 0 && initialTournament && !mine.some((t) => t.id === initialTournament) && (
+        <div className="card err">이 계정은 이 대회의 운영진이 아닙니다. 아래에서 고칠 수 있는 대회를 고르세요.</div>
+      )}
+      {mine && mine.length > 0 && <Editor sb={sb} tournaments={mine} initial={mine.some((t) => t.id === initialTournament) ? initialTournament! : mine[0].id} />}
     </div>
   );
 }
@@ -74,13 +78,11 @@ function Login({ sb }: { sb: SupabaseClient }) {
   );
 }
 
-function Editor({ sb }: { sb: SupabaseClient }) {
-  const [tournaments, setTournaments] = useState<{ id: string; name: string }[]>([]);
-  const [TOURNAMENT, setTournament] = useState(DEFAULT_TOURNAMENT);
+function Editor({ sb, tournaments, initial }: { sb: SupabaseClient; tournaments: MyTournament[]; initial: string }) {
+  const [TOURNAMENT, setTournament] = useState(initial);
   const [matches, setMatches] = useState<Match[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [onlyEmpty, setOnlyEmpty] = useState(false);
-  useEffect(() => { sb.from("tournaments").select("id,name").order("id").then(({ data }) => setTournaments(data ?? [])); }, [sb]);
   const load = useCallback(async () => {
     const [{ data, error }, editors] = await Promise.all([
       sb.from("matches").select(MATCH_COLUMNS as "*").eq("tournament_id", TOURNAMENT),

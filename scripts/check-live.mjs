@@ -37,7 +37,7 @@ const logCount = async (c) => (await c.from("audit_logs").select("id", { count: 
 
 async function sitePoints() {
   // 배포된 공개 순위표를 직접 받아 '테스트 A/B'의 승점을 읽는다 (캐시가 남아 있으면 이전 값이 보인다)
-  const html = await (await fetch(`${SITE}/standings?t=${T}&_=${Date.now()}`, { cache: "no-store" })).text();
+  const html = await (await fetch(`${SITE}/${T}/standings?_=${Date.now()}`, { cache: "no-store" })).text();
   const pts = {};
   for (const m of html.matchAll(/data-team="([^"]+)"[^>]*data-points="(\d+)"/g)) pts[m[1]] = Number(m[2]);
   return pts;
@@ -64,6 +64,13 @@ if (SITE) {
   const isServiceJwt = (t) => { try { return JSON.parse(Buffer.from(t.split(".")[1], "base64url").toString()).role === "service_role"; } catch { return false; } };
   const leaked = bodies.some((b) => /sb_secret_[A-Za-z0-9_-]{16,}/.test(b) || [...b.matchAll(/eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/g)].some((m) => isServiceJwt(m[0])));
   check("브라우저로 가는 코드에 비밀 키 없음", !leaked, `JS 파일 ${chunks.length}개 검사`);
+  // 여러 대회 주소: 대회 목록, 대회별 주소, 옛 주소 이동, 없는 대회 404
+  const home = await (await fetch(`${SITE}/`)).text();
+  check("대회 목록에 19회가 있고 점검용 대회는 없음", home.includes("/yonsei-19") && !home.includes('href="/test"'));
+  check("대회 주소 /yonsei-19 열림", (await fetch(`${SITE}/yonsei-19`)).ok);
+  const moved = await fetch(`${SITE}/standings`, { redirect: "manual" });
+  check("옛 주소 /standings → /yonsei-19/standings", [301, 308].includes(moved.status) && (moved.headers.get("location") ?? "").endsWith("/yonsei-19/standings"), `HTTP ${moved.status}`);
+  check("없는 대회 주소는 404", (await fetch(`${SITE}/no-such-cup`)).status === 404);
 }
 
 // 쓰기 차단
@@ -80,6 +87,7 @@ for (const [who, c] of [["비로그인", anon], ["일반 계정", user]]) {
 }
 const me = (await user.auth.getUser()).data.user;
 check("일반 계정 스스로 운영진 등록 차단", (await user.from("admins").insert({ user_id: me.id, email: USER.email })).error !== null);
+check("일반 계정 스스로 대회 운영진 등록 차단", (await user.from("tournament_admins").insert({ tournament_id: T, user_id: me.id, role: "owner" })).error !== null);
 
 // 운영진: 입력 → 정정 → 복구
 const before = await logCount(admin);

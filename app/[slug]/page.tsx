@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { getTournament } from "@/lib/data";
-import TestBanner from "./TestBanner";
+import TestBanner from "../TestBanner";
+import { loadTournamentPage, type SlugParams } from "./context";
 import { podium, recentMatches, upcomingMatches } from "@/lib/summary";
 import { computeScorers, goalCoverage } from "@/lib/scorers";
-import MatchCard from "./MatchCard";
+import MatchCard from "../MatchCard";
 
 export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
 
@@ -13,8 +13,8 @@ const fmt = (d: string) => {
   return `${mo}/${da} (${"일월화수목금토"[new Date(Date.UTC(y, mo - 1, da)).getUTCDay()]})`;
 };
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
-  const t = await getTournament((await searchParams).t);
+export default async function HomePage(props: SlugParams) {
+  const { meta, t } = await loadTournamentPage(props);
   const scorersOf = (id: string) => {
     const c = new Map<string, number>();
     for (const g of t.goals.filter((g) => g.matchId === id && !g.ownGoal)) c.set(g.player, (c.get(g.player) ?? 0) + g.goals);
@@ -38,10 +38,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <TestBanner id={t.id} name={t.name} />
+      <TestBanner meta={meta} />
       <section className="hero">
-        <div className="eyebrow">FC YONSEI 주최 · 연세대학교 신촌캠퍼스 대운동장</div>
-        <h1>{t.name}</h1>
+        <div className="eyebrow">{[meta.branding.organizerLabel && `${meta.branding.organizerLabel} 주최`, meta.venue].filter(Boolean).join(" · ")}</div>
+        <h1>{meta.name}</h1>
         <div className="hero-meta">
           <span>{period}</span>
           <span>{t.teams.length}개 팀</span>
@@ -90,9 +90,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             )}
           </div>
           <div className="quick">
-            <Link href="/standings">조별 순위<span>→</span></Link>
-            <Link href="/bracket">대진표<span>→</span></Link>
-            <Link href="/scorers">득점 기록<span>→</span></Link>
+            <Link href={`/${meta.slug}/standings`}>조별 순위<span>→</span></Link>
+            <Link href={`/${meta.slug}/bracket`}>대진표<span>→</span></Link>
+            <Link href={`/${meta.slug}/scorers`}>득점 기록<span>→</span></Link>
           </div>
         </section>
       </div>
