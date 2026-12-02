@@ -21,6 +21,9 @@ describe("대회 규칙 설정", () => {
   it("순위 기준 설명 문장: 19회 화면 문구와 같다", () => {
     expect(describeTiebreakers(YONSEI_RULES)).toBe("승점(승3·무1) → 골득실 → 다득점 → 페어플레이(경고 −1, 퇴장 −3) → 승자승·추첨(운영진 지정)");
   });
+  it("순위표 위 한 줄 요약: 괄호·운영진 지정 단계 없이", () => {
+    expect(describeTiebreakers(YONSEI_RULES, { short: true })).toBe("승점 → 골득실 → 다득점 → 페어플레이");
+  });
   it("페어플레이를 안 쓰는 대회는 설명에서도 빠진다", () => {
     expect(describeTiebreakers(parseRules({ tiebreakers: ["points", "head_to_head", "goal_diff"], fairPlay: null }))).toBe("승점(승3·무1) → 승자승 → 골득실");
   });

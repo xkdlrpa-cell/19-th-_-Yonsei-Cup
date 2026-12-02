@@ -13,19 +13,22 @@ export default async function StandingsPage(props: SlugParams) {
     <>
       <TestBanner meta={meta} />
       <div className="page-head"><h1>조별 순위</h1>
-      <p>경기 결과에서 자동 계산. 순위 기준: {describeTiebreakers(meta.rules)}. 조 1위는 1위부, 2위는 2위부 8강.</p></div>
-      <div className="legend">
+      <p>순위 기준: {describeTiebreakers(meta.rules, { short: true })}</p></div>
+      <div className="legend std-meta">
         <span><i style={{ background: "var(--accent)" }} />1위 → 1위부 8강</span>
         <span><i style={{ background: "var(--q2)" }} />2위 → 2위부 8강</span>
-        <span><i style={{ border: "1px solid var(--line)" }} />3위 탈락</span>
-        <span><span className="form"><span className="W">승</span><span className="D">무</span><span className="L">패</span></span> 조별 경기 결과(왼쪽부터 순서대로)</span>
+      <details className="rules-more">
+        <summary>순위 규정 자세히</summary>
+        <p>경기 결과에서 자동 계산합니다. 순위 기준: {describeTiebreakers(meta.rules)}. 조 1위는 1위부, 2위는 2위부 8강에 나가고 3위는 탈락합니다.</p>
+        <p><span className="form"><span className="W">승</span><span className="D">무</span><span className="L">패</span></span> 결과 칸은 조별 경기 결과를 치른 순서대로(왼쪽부터) 보여 줍니다. 득실은 골득실(득점 − 실점)입니다.</p>
+      </details>
       </div>
       <div className="grid wide">
         {Object.entries(groups).map(([g, rows]) => (
           <div className="card group" key={g}>
             <div className="group-head"><span>GROUP</span>{g}조</div>
             <table>
-              <thead><tr><th>#</th><th style={{ textAlign: "left" }}>팀</th><th className="d">경기</th><th className="d">승</th><th className="d">무</th><th className="d">패</th><th className="d">득점</th><th className="d">실점</th><th>득실</th><th className="pts">승점</th><th>결과</th></tr></thead>
+              <thead><tr><th>#</th><th style={{ textAlign: "left" }}>팀</th><th className="d">경기</th><th className="d">승</th><th className="d">무</th><th className="d">패</th><th className="d">득점</th><th className="d">실점</th><th><abbr title="골득실 (득점 − 실점)">득실</abbr></th><th className="pts">승점</th><th>결과</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.team} data-team={r.team} data-rank={r.rank} data-points={r.points} className={r.rank === 1 ? "q1" : r.rank === 2 ? "q2" : "out"}>

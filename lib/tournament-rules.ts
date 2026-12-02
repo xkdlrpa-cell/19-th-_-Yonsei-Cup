@@ -59,6 +59,12 @@ const TB_LABEL: Record<Tiebreaker, (r: TournamentRules) => string> = {
   manual: () => "승자승·추첨(운영진 지정)",
 };
 
+const SHORT: Record<Tiebreaker, string> = { points: "승점", goal_diff: "골득실", goals_for: "다득점", fair_play: "페어플레이", head_to_head: "승자승", manual: "운영진 지정" };
+
 // 순위표 위 설명 문장. "승점(승3·무1) → 골득실 → … "
-export const describeTiebreakers = (r: TournamentRules) =>
-  r.tiebreakers.filter((t) => t !== "fair_play" || r.fairPlay).map((t) => TB_LABEL[t](r)).join(" → ");
+// short: 순위표 위 한 줄용. 괄호 설명과 운영진 지정 단계를 뺀다 ("승점 → 골득실 → 다득점 → 페어플레이")
+export const describeTiebreakers = (r: TournamentRules, opts: { short?: boolean } = {}) =>
+  r.tiebreakers
+    .filter((t) => (t !== "fair_play" || r.fairPlay) && !(opts.short && t === "manual"))
+    .map((t) => (opts.short ? SHORT[t] : TB_LABEL[t](r)))
+    .join(" → ");
