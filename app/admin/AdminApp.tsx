@@ -8,6 +8,7 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { cardFromRow, getBrowserClient, goalFromRow, MATCH_COLUMNS, matchFromRow, supabaseConfigured } from "@/lib/supabase";
 import { validateMatch } from "@/lib/validate";
 import type { Card, Goal, Match } from "@/lib/types";
+import { planSheetImport } from "@/lib/sheet-import";
 
 type MyTournament = { id: string; slug: string; name: string; role: "platform" | "owner" | "editor" };
 
@@ -83,6 +84,7 @@ function Editor({ sb, tournaments, initial }: { sb: SupabaseClient; tournaments:
   const [matches, setMatches] = useState<Match[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [onlyEmpty, setOnlyEmpty] = useState(false);
+  const [mode, setMode] = useState<"match" | "import">("match");
   const load = useCallback(async () => {
     const [{ data, error }, editors] = await Promise.all([
       sb.from("matches").select(MATCH_COLUMNS as "*").eq("tournament_id", TOURNAMENT),
@@ -95,13 +97,35 @@ function Editor({ sb, tournaments, initial }: { sb: SupabaseClient; tournaments:
   useEffect(() => { load(); }, [load]);
 
   const current = matches.find((m) => m.id === selected) ?? null;
+  const tournamentSelect = (
+    <>
+      <label>대회</label>
+      <select value={TOURNAMENT} onChange={(e) => { setTournament(e.target.value); setSelected(null); }}>
+        {tournaments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+      </select>
+    </>
+  );
+  const tabs = (
+    <div className="row" style={{ marginBottom: 12 }}>
+      <button className={mode === "match" ? "" : "ghost"} onClick={() => setMode("match")}>경기별 입력</button>
+      <button className={mode === "import" ? "" : "ghost"} onClick={() => setMode("import")}>기록지 CSV 가져오기</button>
+    </div>
+  );
+  if (mode === "import") {
+    return (
+      <div>
+        {tabs}
+        <div style={{ maxWidth: 320 }}>{tournamentSelect}</div>
+        <SheetImport key={TOURNAMENT} sb={sb} tournament={TOURNAMENT} matches={matches} onDone={load} />
+      </div>
+    );
+  }
   return (
+    <>
+    {tabs}
     <div className={`cols ${current ? "picked" : ""}`}>
       <div className="list">
-        <label>대회</label>
-        <select value={TOURNAMENT} onChange={(e) => { setTournament(e.target.value); setSelected(null); }}>
-          {tournaments.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-        </select>
+        {tournamentSelect}
         <h2>경기 선택</h2>
         <label style={{ marginTop: 0 }}><input type="checkbox" style={{ width: "auto" }} checked={onlyEmpty} onChange={(e) => setOnlyEmpty(e.target.checked)} /> 결과 미입력 경기만</label>
         {matches.filter((m) => !onlyEmpty || m.homeScore === null).map((m) => (
@@ -113,6 +137,7 @@ function Editor({ sb, tournaments, initial }: { sb: SupabaseClient; tournaments:
       </div>
       <div>{current && <button className="ghost back" onClick={() => setSelected(null)}>← 경기 목록</button>}{current ? <MatchForm key={TOURNAMENT + current.id} sb={sb} tournament={TOURNAMENT} match={current} onSaved={load} /> : <p className="muted">왼쪽에서 경기를 고르세요.</p>}</div>
     </div>
+    </>
   );
 }
 
@@ -383,5 +408,88 @@ function Records({ sb, tournament: TOURNAMENT, match, goals, cards, reload }: { 
       </div>
       {err && <p className="err">{err}</p>}
     </>
+  );
+}
+
+// 기록지 CSV 가져오기: 여러 경기의 득점·카드를 한 번에 넣는다. 미리보기에서 오류가 없을 때만 반영 버튼이 켜진다.
+// 실제 반영은 DB 함수 import_match_records 하나로 해서, 중간에 실패하면 아무것도 안 바뀐다.
+function SheetImport({ sb, tournament, matches, onDone }: { sb: SupabaseClient; tournament: string; matches: Match[]; onDone: () => void }) {
+  const [goalsCsv, setGoalsCsv] = useState("");
+  const [cardsCsv, setCardsCsv] = useState("");
+  const [existing, setExisting] = useState<{ goals: Goal[]; cards: Card[] }>({ goals: [], cards: [] });
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const loadExisting = useCallback(async () => {
+    const [g, c] = await Promise.all([
+      sb.from("goals").select("*").eq("tournament_id", tournament),
+      sb.from("cards").select("*").eq("tournament_id", tournament),
+    ]);
+    setExisting({ goals: (g.data ?? []).map(goalFromRow), cards: (c.data ?? []).map(cardFromRow) });
+  }, [sb, tournament]);
+  useEffect(() => { loadExisting(); }, [loadExisting]);
+
+  const plan = useMemo(
+    () => (goalsCsv.trim() || cardsCsv.trim() ? planSheetImport(goalsCsv, cardsCsv, matches, existing) : null),
+    [goalsCsv, cardsCsv, matches, existing],
+  );
+
+  const readFile = (set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f) f.text().then(set);
+    e.target.value = "";
+  };
+
+  async function apply() {
+    if (!plan || plan.errors.length) return;
+    setBusy(true);
+    const { data, error } = await sb.rpc("import_match_records", {
+      t: tournament, goal_matches: plan.goalMatches, card_matches: plan.cardMatches, goal_rows: plan.goalRows, card_rows: plan.cardRows,
+    });
+    setBusy(false);
+    if (error) { setResult({ ok: false, text: `반영 실패 (아무것도 바뀌지 않았습니다): ${error.message}` }); return; }
+    const r = data as { goals: number; cards: number; deleted_goals: number; deleted_cards: number };
+    setResult({ ok: true, text: `반영 완료: ${plan.matches.length}경기, 득점 ${r.goals}골·카드 ${r.cards}장 입력 (기존 득점 ${r.deleted_goals}행·카드 ${r.deleted_cards}행 교체)` });
+    setGoalsCsv(""); setCardsCsv("");
+    loadExisting(); onDone();
+  }
+
+  return (
+    <div className="card" style={{ marginTop: 12 }}>
+      <h2 style={{ marginTop: 0 }}>기록지 CSV 가져오기</h2>
+      <p className="muted">
+        CSV에 나온 경기는 그 경기의 기존 득점(또는 카드)을 전부 지우고 CSV 내용으로 바꿉니다. 같은 파일을 두 번 넣어도 결과가 같습니다.
+        득점 열: 경기번호,팀,선수,골,배번,시간,자책골(Y) · 카드 열: 경기번호,팀,선수,카드(경고/퇴장),배번,시간
+      </p>
+      <label>득점 CSV <input type="file" accept=".csv,text/csv" style={{ width: "auto" }} onChange={readFile(setGoalsCsv)} /></label>
+      <textarea rows={6} value={goalsCsv} onChange={(e) => setGoalsCsv(e.target.value)} placeholder="경기번호,팀,선수,골,배번,시간,자책골" style={{ width: "100%", fontFamily: "monospace" }} />
+      <label>카드 CSV <input type="file" accept=".csv,text/csv" style={{ width: "auto" }} onChange={readFile(setCardsCsv)} /></label>
+      <textarea rows={4} value={cardsCsv} onChange={(e) => setCardsCsv(e.target.value)} placeholder="경기번호,팀,선수,카드,배번,시간" style={{ width: "100%", fontFamily: "monospace" }} />
+
+      {plan && (
+        <>
+          <h2>미리보기</h2>
+          {plan.errors.length > 0 && <div className="err"><b>반영할 수 없습니다</b><ul>{plan.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
+          {plan.warnings.length > 0 && <ul className="muted">{plan.warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
+          <table>
+            <thead><tr><th>경기</th><th>대진·스코어</th><th>득점자 합계</th><th>카드</th><th>교체되는 기존 기록</th></tr></thead>
+            <tbody>
+              {plan.matches.map((p) => (
+                <tr key={p.match.id}>
+                  <td>{p.match.id}</td>
+                  <td className="team">{p.match.home} {p.match.homeScore ?? "-"}:{p.match.awayScore ?? "-"} {p.match.away}</td>
+                  <td className={p.scoreMismatch ? "err" : ""}>{p.goals ? `${p.goals.home}:${p.goals.away}` : "그대로"}</td>
+                  <td>{p.cards === null ? "그대로" : `${p.cards}장`}</td>
+                  <td>{p.replacedGoals || p.replacedCards ? `득점 ${p.replacedGoals}·카드 ${p.replacedCards}` : "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted">득점 {plan.goalRows.length}행 · 카드 {plan.cardRows.length}행{plan.uncertain > 0 && ` · 판독 확인 필요 ${plan.uncertain}행`}</p>
+          <button disabled={busy || plan.errors.length > 0} onClick={apply}>{busy ? "반영 중…" : `${plan.matches.length}경기 반영`}</button>
+        </>
+      )}
+      {result && <p className={result.ok ? "" : "err"}>{result.text}</p>}
+    </div>
   );
 }

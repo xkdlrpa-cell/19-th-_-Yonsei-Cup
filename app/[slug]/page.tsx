@@ -17,8 +17,12 @@ export default async function HomePage(props: SlugParams) {
   const { meta, t } = await loadTournamentPage(props);
   const scorersOf = (id: string) => {
     const c = new Map<string, number>();
-    for (const g of t.goals.filter((g) => g.matchId === id && !g.ownGoal)) c.set(g.player, (c.get(g.player) ?? 0) + g.goals);
-    return [...c].map(([p, n]) => (n > 1 ? `${p} ${n}` : p));
+    let own = 0;
+    for (const g of t.goals.filter((g) => g.matchId === id)) {
+      if (g.ownGoal) own += g.goals; // 자책골은 선수 이름 대신 개수만 (스코어와 득점자 수를 맞추려고)
+      else c.set(g.player, (c.get(g.player) ?? 0) + g.goals);
+    }
+    return [...[...c].map(([p, n]) => (n > 1 ? `${p} ${n}` : p)), ...(own ? [`자책골 ${own}`] : [])];
   };
   const byDate = new Map<string, typeof t.matches>();
   for (const m of [...t.matches].sort((a, b) => (a.date + (a.time ?? "99")).localeCompare(b.date + (b.time ?? "99")))) {
