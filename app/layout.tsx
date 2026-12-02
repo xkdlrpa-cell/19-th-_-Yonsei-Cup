@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: PLATFORM.name,
-  description: PLATFORM.tagline,
+  description: PLATFORM.intro,
   robots: { index: false, follow: false }, // 비공개 시연 단계: 검색엔진 노출 차단
 };
 export const viewport: Viewport = { themeColor: "#1e293b" };

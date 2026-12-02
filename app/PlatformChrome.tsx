@@ -19,7 +19,7 @@ export default function PlatformChrome({ children }: { children: React.ReactNode
         <div className="foot-in">
           <div>
             <b>{PLATFORM.name}</b>
-            <div>{PLATFORM.tagline}</div>
+            <div>{PLATFORM.intro}</div>
             <div className="foot-sub"><Link href="/admin">운영진</Link></div>
           </div>
         </div>
