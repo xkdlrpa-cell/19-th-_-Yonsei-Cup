@@ -6,6 +6,9 @@ import { getTournamentMeta, type TournamentMeta } from "@/lib/tournaments";
 import { brandingStyle } from "@/lib/branding";
 import { PLATFORM } from "@/lib/platform";
 
+// 서버 함수를 DB(Supabase 서울)와 같은 서울 리전에서 돌린다. 미국 기본 리전이면 메뉴 이동마다 왕복이 길어진다.
+export const preferredRegion = "icn1";
+
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
 
 // 헤더 큰 글씨: "제19회 연세배"처럼 짧게. 시리즈·회차가 없으면 대회명 그대로.
