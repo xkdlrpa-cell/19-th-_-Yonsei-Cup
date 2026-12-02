@@ -111,6 +111,45 @@ select rls_test.ok('P: 대회 개설됨', (select count(*) from tournaments wher
 select rls_test.ok('P: my_tournaments에 전부', (select count(*) from my_tournaments()) = 4);
 reset role;
 
+-- 기록지 CSV 가져오기 (import_match_records)
+select rls_test.as_user('00000000-0000-0000-0000-00000000000c'); set role authenticated;
+select import_match_records('test', array['TEST-1'], array['TEST-1'],
+  '[{"match_id":"TEST-1","team":"테스트 A","player":"가"},{"match_id":"TEST-1","team":"테스트 B","player":"나","own_goal":true}]',
+  '[{"match_id":"TEST-1","team":"테스트 A","player":"다","card":"경고"}]');
+select import_match_records('test', array['TEST-1'], array['TEST-1'],
+  '[{"match_id":"TEST-1","team":"테스트 A","player":"가"},{"match_id":"TEST-1","team":"테스트 B","player":"나","own_goal":true}]',
+  '[{"match_id":"TEST-1","team":"테스트 A","player":"다","card":"경고"}]');
+select rls_test.ok('E: 가져오기 두 번 해도 2골·1장', (select count(*) from goals where tournament_id = 'test' and match_id = 'TEST-1') = 2
+  and (select count(*) from cards where tournament_id = 'test' and match_id = 'TEST-1') = 1);
+select rls_test.ok('E: 가져오기 변경 이력에 E 이메일', (select count(*) from audit_logs where tournament_id = 'test' and table_name = 'goals' and changed_by = 'e@x.com') >= 2);
+reset role;
+do $$ begin
+  perform rls_test.as_user('00000000-0000-0000-0000-00000000000c'); set role authenticated;
+  begin
+    perform import_match_records('19', array['GS1-1'], array[]::text[], '[{"match_id":"GS1-1","team":"킥스","player":"침입"}]', '[]');
+    raise exception '실패: E가 19회로 가져오기 가능';
+  exception when insufficient_privilege then raise notice '통과: E는 19회로 가져오기 안 됨';
+  end;
+  begin
+    perform import_match_records('test', array['TEST-1'], array[]::text[], '[{"match_id":"TEST-1","team":"엉뚱팀","player":"x"}]', '[]');
+    raise exception '실패: 팀이 틀린 행이 들어감';
+  exception when raise_exception then
+    if sqlerrm like '실패%' then raise; end if;
+    raise notice '통과: 팀이 틀리면 전부 거절';
+  end;
+  reset role;
+end $$;
+select rls_test.ok('팀 틀린 가져오기 뒤에도 기존 2골 유지', (select count(*) from goals where tournament_id = 'test' and match_id = 'TEST-1') = 2);
+do $$ begin
+  set role anon;
+  begin
+    perform import_match_records('test', array['TEST-1'], array[]::text[], '[]', '[]');
+    raise exception '실패: 익명이 가져오기 실행 가능';
+  exception when insufficient_privilege then raise notice '통과: 익명은 가져오기 실행 불가';
+  end;
+  reset role;
+end $$;
+
 -- 주소 이름 규칙
 do $$ begin
   begin insert into tournaments (id, slug, name) values ('bad', 'Admin', 'x'); raise exception '실패: 대문자 slug 허용';
