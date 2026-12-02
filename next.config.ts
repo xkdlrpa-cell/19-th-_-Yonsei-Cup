@@ -7,10 +7,14 @@ const OLD_PAGES = ["standings", "bracket", "scorers"];
 
 const nextConfig: NextConfig = {
   async redirects() {
-    return OLD_PAGES.flatMap((p) => [
-      { source: `/${p}`, has: [{ type: "query" as const, key: "t", value: "test" }], destination: `/test/${p}`, permanent: true },
-      { source: `/${p}`, destination: `/${DEFAULT_SLUG}/${p}`, permanent: true },
-    ]);
+    return [
+      ...OLD_PAGES.flatMap((p) => [
+        { source: `/${p}`, has: [{ type: "query" as const, key: "t", value: "test" }], destination: `/test/${p}`, permanent: true },
+        { source: `/${p}`, destination: `/${DEFAULT_SLUG}/${p}`, permanent: true },
+      ]),
+      // '득점 기록' 화면은 '기록' 화면의 선수 기록 탭으로 합쳤다 (2026-12-02). 메뉴 구성이 또 바뀔 수 있어 임시 이동.
+      { source: "/:slug/scorers", destination: "/:slug/records?tab=player", permanent: false },
+    ];
   },
 };
 

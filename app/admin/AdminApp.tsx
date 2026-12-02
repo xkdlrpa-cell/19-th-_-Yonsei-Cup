@@ -359,7 +359,7 @@ function History({ sb, tournament, matchId }: { sb: SupabaseClient; tournament: 
 }
 
 function Records({ sb, tournament: TOURNAMENT, match, goals, cards, reload }: { sb: SupabaseClient; tournament: string; match: Match; goals: Goal[]; cards: Card[]; reload: () => void }) {
-  const [g, setG] = useState({ team: match.home, player: "", shirt: "", minute: "", own: false });
+  const [g, setG] = useState({ team: match.home, player: "", shirt: "", minute: "", own: false, assist: "" });
   const [c, setC] = useState({ team: match.home, player: "", shirt: "", minute: "", card: "경고" });
   const [err, setErr] = useState("");
   const done = (error: { message: string } | null) => { setErr(error ? `저장 실패: ${error.message}` : ""); if (!error) reload(); };
@@ -369,7 +369,7 @@ function Records({ sb, tournament: TOURNAMENT, match, goals, cards, reload }: { 
       <h2>득점자 ({goals.length}골)</h2>
       <table><tbody>
         {goals.map((x) => (
-          <tr key={x.id}><td className="team">{x.team}</td><td className="team">{x.player}{x.ownGoal && " (자책골)"}</td><td>{x.shirtNumber}</td><td>{x.minute}</td>
+          <tr key={x.id}><td className="team">{x.team}</td><td className="team">{x.player}{x.ownGoal && " (자책골)"}{x.assist && <span className="muted"> · 도움 {x.assist}</span>}</td><td>{x.shirtNumber}</td><td>{x.minute}</td>
             <td><button className="ghost" onClick={async () => done((await sb.from("goals").delete().eq("id", x.id)).error)}>삭제</button></td></tr>
         ))}
       </tbody></table>
@@ -378,10 +378,11 @@ function Records({ sb, tournament: TOURNAMENT, match, goals, cards, reload }: { 
         <input placeholder="선수 이름" value={g.player} onChange={(e) => setG({ ...g, player: e.target.value })} />
         <input placeholder="배번" value={g.shirt} onChange={(e) => setG({ ...g, shirt: e.target.value })} />
         <input placeholder="시간" value={g.minute} onChange={(e) => setG({ ...g, minute: e.target.value })} />
+        <input placeholder="도움 (있으면)" value={g.assist} disabled={g.own} onChange={(e) => setG({ ...g, assist: e.target.value })} />
         <label style={{ margin: 0 }}><input type="checkbox" style={{ width: "auto" }} checked={g.own} onChange={(e) => setG({ ...g, own: e.target.checked })} /> 자책골</label>
         <button disabled={!g.player.trim()} onClick={async () => {
-          const { error } = await sb.from("goals").insert({ tournament_id: TOURNAMENT, match_id: match.id, team: g.team, player: g.player.trim(), shirt_number: g.shirt || null, minute: g.minute || null, own_goal: g.own });
-          if (!error) setG({ ...g, player: "", shirt: "", minute: "", own: false });
+          const { error } = await sb.from("goals").insert({ tournament_id: TOURNAMENT, match_id: match.id, team: g.team, player: g.player.trim(), shirt_number: g.shirt || null, minute: g.minute || null, own_goal: g.own, ...(g.assist.trim() && !g.own ? { assist: g.assist.trim() } : {}) });
+          if (!error) setG({ ...g, player: "", shirt: "", minute: "", own: false, assist: "" });
           done(error);
         }}>골 추가</button>
       </div>
@@ -462,7 +463,7 @@ function SheetImport({ sb, tournament, matches, onDone }: { sb: SupabaseClient; 
         득점 열: 경기번호,팀,선수,골,배번,시간,자책골(Y) · 카드 열: 경기번호,팀,선수,카드(경고/퇴장),배번,시간
       </p>
       <label>득점 CSV <input type="file" accept=".csv,text/csv" style={{ width: "auto" }} onChange={readFile(setGoalsCsv)} /></label>
-      <textarea rows={6} value={goalsCsv} onChange={(e) => setGoalsCsv(e.target.value)} placeholder="경기번호,팀,선수,골,배번,시간,자책골" style={{ width: "100%", fontFamily: "monospace" }} />
+      <textarea rows={6} value={goalsCsv} onChange={(e) => setGoalsCsv(e.target.value)} placeholder="경기번호,팀,선수,골,배번,시간,자책골,도움,도움배번 (도움 열은 선택)" style={{ width: "100%", fontFamily: "monospace" }} />
       <label>카드 CSV <input type="file" accept=".csv,text/csv" style={{ width: "auto" }} onChange={readFile(setCardsCsv)} /></label>
       <textarea rows={4} value={cardsCsv} onChange={(e) => setCardsCsv(e.target.value)} placeholder="경기번호,팀,선수,카드,배번,시간" style={{ width: "100%", fontFamily: "monospace" }} />
 

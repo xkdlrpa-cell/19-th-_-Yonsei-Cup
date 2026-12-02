@@ -140,6 +140,13 @@ do $$ begin
   reset role;
 end $$;
 select rls_test.ok('팀 틀린 가져오기 뒤에도 기존 2골 유지', (select count(*) from goals where tournament_id = 'test' and match_id = 'TEST-1') = 2);
+select rls_test.as_user('00000000-0000-0000-0000-00000000000c'); set role authenticated;
+select import_match_records('test', array['TEST-1'], array[]::text[],
+  '[{"match_id":"TEST-1","team":"테스트 A","player":"가","assist":"라","assist_number":"7"},{"match_id":"TEST-1","team":"테스트 B","player":"나","own_goal":true,"assist":""}]', '[]');
+select rls_test.ok('E: 가져오기에 도움 이름·배번 저장, 빈 도움은 null',
+  (select count(*) from goals where tournament_id = 'test' and match_id = 'TEST-1' and assist = '라' and assist_number = '7') = 1
+  and (select count(*) from goals where tournament_id = 'test' and match_id = 'TEST-1' and assist is null) = 1);
+reset role;
 do $$ begin
   set role anon;
   begin

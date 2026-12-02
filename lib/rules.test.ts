@@ -102,7 +102,7 @@ describe("몰수·순위 제외", () => {
 
 describe("득점 집계", () => {
   const ms = [mk("P", "Q", 2, 1), mk("P", "R", 1, 0), mk("Q", "R", 3, 0, { forfeit: true })];
-  const g = (matchId: string, team: string, player: string, ownGoal = false) => ({ matchId, team, player, goals: 1, shirtNumber: null, minute: null, ownGoal });
+  const g = (matchId: string, team: string, player: string, ownGoal = false) => ({ matchId, team, player, goals: 1, shirtNumber: null, minute: null, ownGoal, assist: null, assistNumber: null });
   const goals = [g(ms[0].id, "P", "김"), g(ms[0].id, "P", "자책", true), g(ms[0].id, "Q", "이")];
 
   it("자책골은 스코어 합계엔 포함, 득점 순위에선 제외", () => {
