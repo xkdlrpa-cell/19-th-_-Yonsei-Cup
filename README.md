@@ -32,7 +32,7 @@ FC연세가 운영하는 교내 축구대회(연세배)의 일정·결과, 조�
 - **Supabase**: `.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`가 있으면 DB를 읽는다. 운영진 화면(`/admin`)은 이 경우에만 동작한다.
 - **CSV**: 환경변수가 없으면 `data/19/*.csv`를 읽는다 (19회 아카이브 원본).
 
-`data/19/`: `matches.csv`(39경기, GS3-7은 FC SSE 몰수패 3:0), `teams.csv`(23팀), `goals.csv`(80골, 기록지 있는 20경기, 1행=1골), `cards.csv`(경고·퇴장 20건), `standings_reference.csv`(검증용 정답 순위표).
+`data/19/`: `matches.csv`(39경기, GS3-7은 FC SSE 몰수패 3:0), `teams.csv`(23팀), `goals.csv`(118골, 기록지 있는 28경기, 1행=1골), `cards.csv`(경고·퇴장 24건), `standings_reference.csv`(검증용 정답 순위표).
 
 ## Supabase 세팅 (처음 한 번)
 
