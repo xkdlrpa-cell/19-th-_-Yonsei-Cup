@@ -319,3 +319,34 @@ td.team .sub { display: none; }
   .t-go { display: none !important; }
 }
 
+
+/* 모바일 디자인 검수 반영 (2026-12-02) */
+.std-meta { align-items: center; }
+.rules-more { font-size: 13px; color: var(--muted); }
+.rules-more[open] { flex-basis: 100%; }
+.rules-more summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; font-weight: 600; }
+.rules-more p { margin: 6px 0 0; line-height: 1.6; }
+.rules-more .form { vertical-align: -4px; margin-right: 4px; }
+abbr[title] { text-decoration: none; cursor: help; }
+.bm .s small.pk { margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.bm .win .s small.pk { color: var(--accent); }
+.round-name { font-size: 13px; color: var(--text); padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+.unconfirmed { display: inline-block; font-size: 11px; font-weight: 600; color: var(--warn); border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; white-space: nowrap; }
+@media (max-width: 480px) {
+  .hero { padding: 18px 0 18px; }
+  .hero h1 { font-size: 22px; }
+  .hero-meta { margin-top: 6px; font-size: 13px; gap: 4px 10px; }
+  .hero-meta span + span:not(.pill)::before { margin-right: 10px; }
+  .podium { margin-top: 14px; gap: 8px; }
+  .champ { padding: 10px 14px; }
+  .champ-name { font-size: 20px; margin: 0 0 2px; }
+  .champ-sub .ru { display: none; }          /* 결승 줄에 상대(준우승)가 이미 나온다 */
+  .champ-sub { margin-top: 2px; padding-top: 0; border-top: 0; font-size: 12px; color: rgba(255,255,255,.75); }
+  .champ-sub em { font-size: 12px; margin-right: 4px; }
+  .flow .early { display: none; }            /* 8강·4강은 아래 라운드 카드에 그대로 나온다 */
+  .flow li + li::before { content: "→"; margin: 0 8px; }
+  .flow .early + li:not(.early)::before { content: none; }
+  .flow { flex-direction: row; flex-wrap: wrap; }
+  .grid.wide td.team .sub { margin-top: 4px; }
+  .legend { margin-bottom: 8px; }
+}

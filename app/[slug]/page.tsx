@@ -60,7 +60,7 @@ export default async function HomePage(props: SlugParams) {
               )}
               {p.runnerUp && (
                 <div className="champ-sub">
-                  <span><em>준우승</em>{p.runnerUp}</span>
+                  <span className="ru"><em>준우승</em>{p.runnerUp}</span>
                   {p.third && <span><em>3위</em>{p.third}</span>}
                 </div>
               )}
