@@ -28,7 +28,7 @@ export const upcomingMatches = (matches: Match[], n = 3) =>
 // 조별리그 최근 경기 결과 (오래된 → 최근). 승 W / 무 D / 패 L
 export function formOf(team: string, matches: Match[]) {
   return matches
-    .filter((m) => m.stage === "조별리그" && !m.excluded && m.homeScore !== null && (m.home === team || m.away === team))
+    .filter((m) => (m.stageType === "group" || m.stageType === "league") && !m.excluded && m.homeScore !== null && (m.home === team || m.away === team))
     .sort((a, b) => key(a).localeCompare(key(b)))
     .map((m) => {
       const mine = m.home === team ? m.homeScore! : m.awayScore!;

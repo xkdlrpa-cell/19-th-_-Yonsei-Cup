@@ -1,6 +1,7 @@
 // 대회별 규칙 설정값. DB tournaments.rules(jsonb) / data/<회차>/tournament.json 의 "rules".
 // 지금(2단계)은 저장·표시만 하고, 순위·대진 계산이 이 값을 읽는 건 다음 단계(규칙 엔진)에서 한다.
-export type Tiebreaker = "points" | "goal_diff" | "goals_for" | "fair_play" | "head_to_head" | "manual";
+// head_to_head(승자승)·manual(추첨 등)은 자동 계산하지 않는다. 그 앞까지 같으면 운영진이 순서를 고정한다.
+export type Tiebreaker = "points" | "goal_diff" | "goals_for" | "most_wins" | "fair_play" | "head_to_head" | "manual";
 
 export interface TournamentRules {
   format: "groups_knockout" | "league" | "knockout"; // 조별리그→토너먼트 / 풀리그 / 단판 토너먼트
@@ -8,6 +9,12 @@ export interface TournamentRules {
   tiebreakers: Tiebreaker[];
   fairPlay: { yellow: number; red: number } | null; // null이면 페어플레이 점수를 안 쓴다
   forfeit: { winnerScore: number; loserScore: number; voidTeamRecord: boolean };
+  // 순위표에 보이는 운영진 지정 단계 이름. 없으면 "승자승·추첨(운영진 지정)"
+  manualLabel?: string;
+  // 풀리그 순위표 승강 구간 표시. 위에서 promote팀·아래에서 relegate팀
+  zones?: { promote: number; promoteLabel: string; relegate: number; relegateLabel: string };
+  // 경기별 수훈선수 표기 (연세배 'ZDP', SUFA 'MOM')
+  playerOfMatchLabel?: string;
   // 토너먼트 동점: extraTimeFromRound 라운드부터 연장 후 승부차기, 그 전은 바로 승부차기. null이면 전부 바로 승부차기
   knockout: { divisions: string[]; extraTimeFromRound: string | null };
 }
@@ -23,7 +30,7 @@ export const YONSEI_RULES: TournamentRules = {
 };
 
 const FORMATS = ["groups_knockout", "league", "knockout"] as const;
-const TIEBREAKERS: Tiebreaker[] = ["points", "goal_diff", "goals_for", "fair_play", "head_to_head", "manual"];
+const TIEBREAKERS: Tiebreaker[] = ["points", "goal_diff", "goals_for", "most_wins", "fair_play", "head_to_head", "manual"];
 const int = (v: unknown, d: number) => (typeof v === "number" && Number.isInteger(v) ? v : d);
 
 // DB에서 온 값은 비어 있거나 일부만 있을 수 있다. 빠진 칸은 연세배형 기본값으로 채운다.
@@ -42,6 +49,11 @@ export function parseRules(raw: any): TournamentRules {
       loserScore: int(r.forfeit?.loserScore, d.forfeit.loserScore),
       voidTeamRecord: typeof r.forfeit?.voidTeamRecord === "boolean" ? r.forfeit.voidTeamRecord : d.forfeit.voidTeamRecord,
     },
+    ...(typeof r.manualLabel === "string" ? { manualLabel: r.manualLabel } : {}),
+    ...(r.zones && Number.isInteger(r.zones.promote) && Number.isInteger(r.zones.relegate)
+      ? { zones: { promote: r.zones.promote, promoteLabel: String(r.zones.promoteLabel ?? "승격"), relegate: r.zones.relegate, relegateLabel: String(r.zones.relegateLabel ?? "강등") } }
+      : {}),
+    ...(typeof r.playerOfMatchLabel === "string" ? { playerOfMatchLabel: r.playerOfMatchLabel } : {}),
     knockout: {
       divisions: Array.isArray(r.knockout?.divisions) && r.knockout.divisions.every((x: unknown) => typeof x === "string") ? r.knockout.divisions : d.knockout.divisions,
       extraTimeFromRound: r.knockout?.extraTimeFromRound === null ? null : typeof r.knockout?.extraTimeFromRound === "string" ? r.knockout.extraTimeFromRound : d.knockout.extraTimeFromRound,
@@ -55,11 +67,12 @@ const TB_LABEL: Record<Tiebreaker, (r: TournamentRules) => string> = {
   goal_diff: () => "골득실",
   goals_for: () => "다득점",
   fair_play: (r) => (r.fairPlay ? `페어플레이(경고 ${signed(r.fairPlay.yellow)}, 퇴장 ${signed(r.fairPlay.red)})` : "페어플레이"),
+  most_wins: () => "다승",
   head_to_head: () => "승자승",
-  manual: () => "승자승·추첨(운영진 지정)",
+  manual: (r) => r.manualLabel ?? "승자승·추첨(운영진 지정)",
 };
 
-const SHORT: Record<Tiebreaker, string> = { points: "승점", goal_diff: "골득실", goals_for: "다득점", fair_play: "페어플레이", head_to_head: "승자승", manual: "운영진 지정" };
+const SHORT: Record<Tiebreaker, string> = { points: "승점", goal_diff: "골득실", goals_for: "다득점", most_wins: "다승", fair_play: "페어플레이", head_to_head: "승자승", manual: "운영진 지정" };
 
 // 순위표 위 설명 문장. "승점(승3·무1) → 골득실 → … "
 // short: 순위표 위 한 줄용. 괄호 설명과 운영진 지정 단계를 뺀다 ("승점 → 골득실 → 다득점 → 페어플레이")

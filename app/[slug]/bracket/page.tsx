@@ -5,10 +5,12 @@ export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 
 import { bracketByDivision, expectedQuarterFinals } from "@/lib/bracket";
 import { computeGroupStandings, winnerOf } from "@/lib/standings";
 import type { Match } from "@/lib/types";
+import { redirect } from "next/navigation";
 
 export default async function BracketPage(props: SlugParams) {
   const { meta, t } = await loadTournamentPage(props);
-  const expected = expectedQuarterFinals(computeGroupStandings(t.teams, t.matches, t.manualOrder), t.matches);
+  if (meta.rules.format === "league") redirect(`/${meta.slug}/standings`); // 풀리그는 대진표가 없다
+  const expected = expectedQuarterFinals(computeGroupStandings(t.teams, t.matches, t.manualOrder, meta.rules), t.matches);
   return (
     <>
       <TestBanner meta={meta} />

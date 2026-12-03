@@ -3,6 +3,7 @@ import TestBanner from "../../TestBanner";
 import PlayerName from "../../PlayerName";
 import { loadTournamentPage, type SlugParams } from "../context";
 import { goalCoverage } from "@/lib/scorers";
+import { pomLabel, statsScope } from "@/lib/league";
 import {
   computePlayerRecords, computeTeamRecords, hasAssistData, perGame, PLAYER_CATS, rankPlayers, sortTeams, TEAM_SORTS, teamLeaders,
   type PlayerCat, type TeamSort,
@@ -14,7 +15,8 @@ type Props = SlugParams & { searchParams: Promise<{ tab?: string; sort?: string;
 
 // 기록 화면 (레퍼런스: 네이버 스포츠·K리그 기록 탭의 팀 기록/선수 기록 구분, 항목 칩 + 순위표)
 export default async function RecordsPage(props: Props) {
-  const { meta, t } = await loadTournamentPage(props);
+  const { meta, t: all } = await loadTournamentPage(props);
+  const t = statsScope(all, meta.rules); // 풀리그는 리그 경기만 집계 (승강전 제외)
   const sp = await props.searchParams;
   const tab = sp.tab === "player" ? "player" : "team";
   const base = `/${meta.slug}/records`;
@@ -27,7 +29,7 @@ export default async function RecordsPage(props: Props) {
         <Link href={`${base}?tab=team`} className={tab === "team" ? "on" : ""} aria-current={tab === "team" ? "page" : undefined} scroll={false}>팀 기록</Link>
         <Link href={`${base}?tab=player`} className={tab === "player" ? "on" : ""} aria-current={tab === "player" ? "page" : undefined} scroll={false}>선수 기록</Link>
       </nav>
-      {tab === "team" ? <TeamTab t={t} base={base} sort={sp.sort} /> : <PlayerTab t={t} meta={meta} base={base} cat={sp.cat} />}
+      {tab === "team" ? <TeamTab t={t} base={base} sort={sp.sort} league={meta.rules.format === "league"} /> : <PlayerTab t={t} meta={meta} base={base} cat={sp.cat} />}
     </>
   );
 }
@@ -36,7 +38,7 @@ type T = Awaited<ReturnType<typeof loadTournamentPage>>["t"];
 type M = Awaited<ReturnType<typeof loadTournamentPage>>["meta"];
 const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-function TeamTab({ t, base, sort: raw }: { t: T; base: string; sort?: string }) {
+function TeamTab({ t, base, sort: raw, league }: { t: T; base: string; sort?: string; league: boolean }) {
   const sort: TeamSort = raw && raw in TEAM_SORTS ? (raw as TeamSort) : "gf";
   const all = computeTeamRecords(t.teams, t.matches, t.cards);
   const rows = sortTeams(all, sort);
@@ -83,7 +85,7 @@ function TeamTab({ t, base, sort: raw }: { t: T; base: string; sort?: string }) 
               <tr key={r.team}>
                 <td className="rk">{r.rank}</td>
                 <td className="team"><b>{r.team}</b>
-                  <span className="sub">{r.group}조 · {r.played}경기 · 경기당 {perGame(r.gf, r.played).toFixed(1)}득 {perGame(r.ga, r.played).toFixed(1)}실</span></td>
+                  <span className="sub">{league ? "" : `${r.group}조 · `}{r.played}경기 · 경기당 {perGame(r.gf, r.played).toFixed(1)}득 {perGame(r.ga, r.played).toFixed(1)}실</span></td>
                 <td className="d">{r.played}</td>
                 <td className={sort === "gf" ? "on" : ""}>{r.gf}</td>
                 <td className={sort === "ga" ? "on" : ""}>{r.ga}</td>
@@ -122,6 +124,7 @@ function PlayerTab({ t, meta, base, cat: raw }: { t: T; meta: M; base: string; c
 
   const top = (c: PlayerCat) => rankPlayers(all, c).filter((r) => r.rank === 1);
   const leaderCats: PlayerCat[] = assists ? ["goals", "assists", "zdp"] : ["goals", "zdp"];
+  const pom = pomLabel(meta.rules);
 
   return (
     <>
@@ -137,7 +140,7 @@ function PlayerTab({ t, meta, base, cat: raw }: { t: T; meta: M; base: string; c
           const unit = PLAYER_CATS[c].unit;
           return (
             <div className="card leader" key={c}>
-              <div className="leader-label">{c === "zdp" ? "최다 ZDP" : `${PLAYER_CATS[c].label} 1위`}{c !== "zdp" && partial && <span className="leader-tag">부분 집계</span>}</div>
+              <div className="leader-label">{c === "zdp" ? `최다 ${pom}` : `${PLAYER_CATS[c].label} 1위`}{c !== "zdp" && partial && <span className="leader-tag">부분 집계</span>}</div>
               {ps.length === 0 ? <div className="leader-sub">기록 없음</div> : (
                 <>
                   <div className="leader-main">
@@ -153,11 +156,11 @@ function PlayerTab({ t, meta, base, cat: raw }: { t: T; meta: M; base: string; c
       </div>
       <div className="chips" aria-label="기록 항목">
         {cats.map((k) => (
-          <Link key={k} href={`${base}?tab=player&cat=${k}`} className={k === cat ? "on" : ""} aria-current={k === cat ? "true" : undefined} scroll={false}>{PLAYER_CATS[k].label}</Link>
+          <Link key={k} href={`${base}?tab=player&cat=${k}`} className={k === cat ? "on" : ""} aria-current={k === cat ? "true" : undefined} scroll={false}>{k === "zdp" ? pom : PLAYER_CATS[k].label}</Link>
         ))}
       </div>
       {rows.length === 0 ? (
-        <div className="card empty">아직 {PLAYER_CATS[cat].label} 기록이 없습니다. 운영진이 경기 기록지를 입력하면 여기에 자동으로 집계됩니다.</div>
+        <div className="card empty">아직 {cat === "zdp" ? pom : PLAYER_CATS[cat].label} 기록이 없습니다. 운영진이 경기 기록지를 입력하면 여기에 자동으로 집계됩니다.</div>
       ) : (
         <div className="card group rec">
           <table>
@@ -165,7 +168,7 @@ function PlayerTab({ t, meta, base, cat: raw }: { t: T; meta: M; base: string; c
               <th>#</th><th style={{ textAlign: "left" }}>선수</th><th className="d" style={{ textAlign: "left" }}>팀</th>
               {cat === "goals" && <><th className="on">득점</th>{assists && <th>도움</th>}</>}
               {(cat === "assists" || cat === "points") && <><th className={cat === "points" ? "d" : ""}>득점</th><th className={cat === "assists" ? "on" : ""}>도움</th><th className={cat === "points" ? "on" : ""}>공격P</th></>}
-              {cat === "zdp" && <th className="on">ZDP</th>}
+              {cat === "zdp" && <th className="on">{pom}</th>}
               {cat === "cards" && <><th>경고</th><th>퇴장</th></>}
             </tr></thead>
             <tbody>
@@ -186,7 +189,7 @@ function PlayerTab({ t, meta, base, cat: raw }: { t: T; meta: M; base: string; c
       )}
       {cat === "goals" && <p className="muted">자책골은 개인 득점에서 뺍니다. 몰수 경기는 집계 대상이 아닙니다.</p>}
       {cat === "goals" && meta.id === "19" && <p className="muted">득점왕 시상: ZD 상품권 5만 원(조별리그 득점 포함).</p>}
-      {cat === "zdp" && <p className="muted">ZDP는 경기마다 1명을 뽑습니다.{zdpMissing > 0 && ` ZDP가 입력되지 않은 경기 ${zdpMissing}개는 빠져 있습니다.`}</p>}
+      {cat === "zdp" && <p className="muted">{pom}는 경기마다 1명을 뽑습니다.{zdpMissing > 0 && ` ${pom}가 입력되지 않은 경기 ${zdpMissing}개는 빠져 있습니다.`}</p>}
       {cat === "cards" && <p className="muted">경고 1점·퇴장 3점으로 합한 순서입니다. 이름 없이 적힌 카드는 팀 기록에만 들어갑니다.</p>}
       {!assists && cat === "goals" && <p className="muted">도움 기록은 아직 없습니다. 기록지에 도움이 적혀 입력되면 도움·공격포인트 항목이 함께 나타납니다.</p>}
       {sheetBased && partial && <p className="muted">개인 기록 없는 경기 ({cov.missing.length}): {cov.missing.join(", ")}</p>}

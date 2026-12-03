@@ -7,3 +7,6 @@ out/
 next-env.d.ts
 .DS_Store
 .vercel
+
+# 저장소에 올리지 않는 로컬 전용 대회 데이터 (비공개 시연 자료 등)
+/data/local-*/
