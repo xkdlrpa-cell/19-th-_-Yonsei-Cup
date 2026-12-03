@@ -1,4 +1,5 @@
 import Link from "next/link";
+import LandingAnchors from "./LandingAnchors";
 import { listTournaments } from "@/lib/tournaments";
 import { getTournament } from "@/lib/data";
 import { PLATFORM } from "@/lib/platform";
@@ -65,6 +66,7 @@ export default async function Landing() {
 
   return (
     <div className="landing">
+      <LandingAnchors />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" />
       <header className="ld-head">
         <div className="ld-in">
