@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
+import { dayPostText } from "@/lib/post-text";
 import { cardFromRow, getBrowserClient, goalFromRow, MATCH_COLUMNS, matchFromRow, supabaseConfigured } from "@/lib/supabase";
 import type { Match } from "@/lib/types";
 import type { TournamentRules } from "@/lib/tournament-rules";
@@ -39,12 +40,9 @@ function Gate({ tournament, matchId }: { tournament: T; matchId?: string }) {
     <>
       {matchId
         ? <MatchInput sb={sb} t={tournament} matchId={matchId} me={session.user.email ?? ""} />
-        : <MatchList sb={sb} t={tournament} />}
-      {!matchId && (
-        <p className="admin mi muted mi-account">
-          {session.user.email} 로그인됨 · <button className="ghost" onClick={() => sb.auth.signOut()}>로그아웃</button>
-        </p>
-      )}
+        : <MatchList sb={sb} t={tournament} footer={
+            <p className="muted mi-account">{session.user.email} 로그인됨 · <button className="ghost" onClick={() => sb.auth.signOut()}>로그아웃</button></p>
+          } />}
     </>
   );
 }
@@ -53,13 +51,15 @@ const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleSt
 const stageLabel = (m: Match) => (m.stageType === "group" ? `${m.group}조` : m.stageType === "knockout" ? `${m.division ?? ""} ${m.stage}`.trim() : m.stage);
 
 // ───────────────────────── 경기 목록 ─────────────────────────
-function MatchList({ sb, t }: { sb: SupabaseClient; t: T }) {
+function MatchList({ sb, t, footer }: { sb: SupabaseClient; t: T; footer?: React.ReactNode }) {
   const [matches, setMatches] = useState<Match[] | null>(null);
   const [drafts, setDrafts] = useState<Map<string, Draft>>(new Map());
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [demo, setDemo] = useState(false);
   const [only, setOnly] = useState<"todo" | "all">("todo");
   const [msg, setMsg] = useState("");
+  const [postText, setPostText] = useState<{ date: string; text: string } | null>(null);
+  const [copied, setCopied] = useState("");
 
   const load = useCallback(async () => {
     const [mine, ms, ds, tr] = await Promise.all([
@@ -75,7 +75,7 @@ function MatchList({ sb, t }: { sb: SupabaseClient; t: T }) {
   }, [sb, t.id]);
   useEffect(() => { load(); }, [load]);
 
-  if (allowed === false) return <div className="admin mi"><div className="card err">이 계정은 이 대회의 운영진이 아니라 입력할 수 없습니다. 아래에서 로그아웃하고 운영진 계정으로 다시 로그인해 주세요.</div></div>;
+  if (allowed === false) return <div className="admin mi"><div className="card err">이 계정은 이 대회의 운영진이 아니라 입력할 수 없습니다. 아래에서 로그아웃하고 운영진 계정으로 다시 로그인해 주세요.</div>{footer}</div>;
   if (!matches) return <div className="admin mi"><p className="muted">불러오는 중…</p></div>;
   const status = (m: Match) => {
     const d = drafts.get(m.id);
@@ -85,6 +85,16 @@ function MatchList({ sb, t }: { sb: SupabaseClient; t: T }) {
   const shown = matches.filter((m) => only === "all" || status(m).k !== "done");
   const byDate = new Map<string, Match[]>();
   for (const m of shown) byDate.set(m.date, [...(byDate.get(m.date) ?? []), m]);
+
+  const pom = pomLabel(t.rules);
+  async function copyDay(date: string) {
+    const day = matches!.filter((m) => m.date === date);
+    const { data } = await sb.from("goals").select("*").eq("tournament_id", t.id).in("match_id", day.map((m) => m.id)).order("id");
+    const round = day[0].round ? ` ${day[0].round}라운드` : "";
+    const text = dayPostText(`${t.name}${round} · ${date.replaceAll("-", ".")}`, day, (data ?? []).map(goalFromRow), pom);
+    setPostText({ date, text });
+    try { await navigator.clipboard.writeText(text); setCopied(date); setTimeout(() => setCopied(""), 2000); } catch { /* 복사가 막히면 아래 글상자에서 직접 복사 */ }
+  }
 
   async function reset() {
     if (!confirm("시연용 대회를 원본 상태로 되돌립니다. 이 대회에서 입력·정정한 내용과 이력이 모두 지워집니다. 계속할까요?")) return;
@@ -106,7 +116,16 @@ function MatchList({ sb, t }: { sb: SupabaseClient; t: T }) {
       {shown.length === 0 && <div className="card empty">입력할 경기가 없습니다. 확정된 경기를 고치려면 ‘전체’를 누르세요.</div>}
       {[...byDate].map(([date, ms]) => (
         <section key={date} className="mi-day">
-          <h2>{date.replaceAll("-", ".")}{ms[0].round ? ` · ${ms[0].round}라운드` : ""}</h2>
+          <div className="mi-day-head">
+            <h2>{date.replaceAll("-", ".")}{ms[0].round ? ` · ${ms[0].round}라운드` : ""}</h2>
+            {matches.some((m) => m.date === date && m.homeScore !== null) && <button className="ghost mi-copy" onClick={() => copyDay(date)}>{copied === date ? "복사됨 ✓" : "게시용 텍스트"}</button>}
+          </div>
+          {postText?.date === date && (
+            <div className="card mi-post">
+              <textarea readOnly value={postText.text} rows={Math.min(14, postText.text.split("\n").length + 1)} onFocus={(e) => e.currentTarget.select()} />
+              <p className="muted">확정된 경기 기록에서 만든 글입니다. 기존 게시물 디자인·캡션에 붙여 쓰세요. 도움·{pom}는 입력된 경기만 들어갑니다.</p>
+            </div>
+          )}
           {ms.map((m) => {
             const s = status(m);
             return (
@@ -128,6 +147,7 @@ function MatchList({ sb, t }: { sb: SupabaseClient; t: T }) {
           {msg && <p className="muted">{msg}</p>}
         </div>
       )}
+      {footer}
     </div>
   );
 }

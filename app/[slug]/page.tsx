@@ -123,7 +123,7 @@ export default async function HomePage(props: SlugParams) {
 }
 
 // 시즌 결과(승격·강등·퇴출) 카드. 운영진이 정한 결과를 공지 그대로 보여 준다.
-const OUTCOME_LABEL: Record<OutcomeKind, string> = { promote: "승격", relegate: "강등", expel: "퇴출·무효", join: "다음 시즌 합류", note: "기타" };
+const OUTCOME_LABEL: Record<OutcomeKind, string> = { promote: "승격", relegate: "강등", expel: "퇴출·무효", join: "다음 시즌 이 리그로", note: "기타" };
 function SeasonOutcomeCard({ outcome }: { outcome: SeasonOutcome }) {
   const groups = (Object.keys(OUTCOME_LABEL) as OutcomeKind[]).map((k) => [k, outcome.items.filter((i) => i.kind === k)] as const).filter(([, xs]) => xs.length);
   return (
