@@ -678,7 +678,7 @@ function ReviewStep({ sb, t, m, s, checks, roster, version, rev, hadResult, onDo
         </div>
       )}
       <button className="mi-confirm" disabled={errors.length > 0 || busy} onClick={confirmIt}>
-        {busy ? "확정 중…" : hadResult ? "정정 확정" : "확정하고 공개"}
+        {busy ? "확정 중…" : !hadResult ? "확정하고 공개" : category ? "정정 확정" : "다시 확정"}
       </button>
       <p className="muted">확정하면 순위표·기록에 바로 반영됩니다. 나중에 고쳐도 변경 전후 값이 이력에 남습니다.</p>
       {err && (
