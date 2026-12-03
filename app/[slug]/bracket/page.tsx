@@ -1,7 +1,7 @@
 import TestBanner from "../../TestBanner";
 import { loadTournamentPage, type SlugParams } from "../context";
 
-export const revalidate = 60; // 미리 만들어 둔 화면을 바로 보여 준다. 운영진 저장 시 즉시, 그 밖엔 최대 60초마다 새로 만든다 (lib/cache-config.ts)
+export const dynamic = "force-dynamic"; // 비공개 대회는 로그인 쿠키로 권한을 확인하므로 요청마다 그린다. 공개 대회 DB 결과는 서버 보관본(lib/data.ts)에서 바로 가져온다
 import { bracketByDivision, expectedQuarterFinals } from "@/lib/bracket";
 import { computeGroupStandings, winnerOf } from "@/lib/standings";
 import type { Match } from "@/lib/types";

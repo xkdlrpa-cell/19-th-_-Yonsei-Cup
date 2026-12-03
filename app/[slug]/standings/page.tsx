@@ -2,7 +2,7 @@ import TestBanner from "../../TestBanner";
 import { loadTournamentPage, type SlugParams } from "../context";
 import TeamName from "../../TeamName";
 
-export const revalidate = 60; // 미리 만들어 둔 화면을 바로 보여 준다. 운영진 저장 시 즉시, 그 밖엔 최대 60초마다 새로 만든다 (lib/cache-config.ts)
+export const dynamic = "force-dynamic"; // 비공개 대회는 로그인 쿠키로 권한을 확인하므로 요청마다 그린다. 공개 대회 DB 결과는 서버 보관본(lib/data.ts)에서 바로 가져온다
 import { computeGroupStandings } from "@/lib/standings";
 import { formOf } from "@/lib/summary";
 import { describeTiebreakers } from "@/lib/tournament-rules";
@@ -56,7 +56,7 @@ export default async function StandingsPage(props: SlugParams) {
   );
 }
 
-type Loaded = Awaited<ReturnType<typeof loadTournamentPage>>;
+type Loaded = Pick<Awaited<ReturnType<typeof loadTournamentPage>>, "meta" | "t">;
 
 // 풀리그: 표 하나. 승강 구간은 대회 설정(rules.zones)에 있을 때만 표시
 function LeagueStandings({ meta, t }: Loaded) {

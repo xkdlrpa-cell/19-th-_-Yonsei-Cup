@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import Nav from "../Nav";
-import { getTournamentMeta, listTournaments, type TournamentMeta } from "@/lib/tournaments";
+import type { TournamentMeta } from "@/lib/tournaments";
 import { brandingStyle } from "@/lib/branding";
 import { PLATFORM } from "@/lib/platform";
-import { getCollection, getCollectionOf, type CollectionPage } from "@/lib/collections";
+import type { CollectionPage } from "@/lib/collections";
+import { hasSessionCookie, resolveCollection, resolveCollectionOf, resolveTournament } from "@/lib/access";
+import PrivateGate from "./PrivateGate";
 
 // 서버 함수 리전(서울 icn1)은 vercel.json의 regions로 정한다. Next 16에서 preferredRegion은 더 이상 쓰이지 않아 미국(iad1)에서 돌고 있었다.
 
-// 공개 대회 화면을 배포할 때 미리 만들어 둔다 (없는 주소는 처음 열 때 만들고 보관)
-export async function generateStaticParams() {
-  return (await listTournaments()).map((m) => ({ slug: m.slug }));
-}
+// 대회 화면은 요청마다 그린다(비공개 대회 권한 확인). 공개 대회 데이터는 서버 보관본을 쓰므로 DB를 매번 읽지는 않는다
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
 
@@ -21,10 +19,10 @@ const shortName = (m: TournamentMeta) => (m.series ? `${m.edition ? `제${m.edit
 
 export async function generateMetadata({ params }: Omit<Props, "children">): Promise<Metadata> {
   const slug = (await params).slug;
-  const meta = await getTournamentMeta(slug);
+  const meta = (await resolveTournament(slug))?.meta;
   if (!meta) {
-    const col = await getCollection(slug);
-    return col ? { title: `${col.collection.name} | ${PLATFORM.name}`, description: col.collection.description ?? undefined } : {};
+    const col = (await resolveCollection(slug))?.page;
+    return col ? { title: `${col.collection.name} | ${PLATFORM.name}`, description: col.collection.description ?? undefined } : { title: `비공개 대회 | ${PLATFORM.name}` };
   }
   const by = meta.branding.organizerLabel || PLATFORM.name;
   return {
@@ -36,14 +34,16 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
 
 export default async function TournamentLayout({ children, params }: Props) {
   const { slug } = await params;
-  const meta = await getTournamentMeta(slug);
-  if (!meta) {
-    const col = await getCollection(slug);
-    if (!col) notFound();
-    return <CollectionChrome page={col}>{children}</CollectionChrome>;
+  const r = await resolveTournament(slug);
+  if (!r) {
+    const col = await resolveCollection(slug);
+    // 공개 대회도 묶음도 아니면: 비공개 대회 로그인 안내 (없는 주소와 구분하지 않는다)
+    if (!col) return <GateChrome signedIn={await hasSessionCookie()} />;
+    return <CollectionChrome page={col.page}>{children}</CollectionChrome>;
   }
+  const meta = r.meta;
   const b = meta.branding;
-  const family = await getCollectionOf(meta);
+  const family = await resolveCollectionOf(r);
   return (
     <div className={`tournament${b.style === "matchday" ? " theme-matchday" : " theme-dark"}`} style={brandingStyle(b)}>
       {/* matchday 톤의 영문 제목용 넓은 굵은 글꼴. 이 톤의 대회에서만 받는다 */}
@@ -127,6 +127,16 @@ function PlatformBar() {
         <Link href="/" className="rl-home" aria-label={`${PLATFORM.name} 소개 페이지로`}><span className="ld-mark" aria-hidden />{PLATFORM.name}</Link>
         <Link href="/tournaments" className="rl-right">대회 목록</Link>
       </div>
+    </div>
+  );
+}
+
+// 비공개 대회(또는 없는 주소)를 열었을 때의 화면: 플랫폼 띠 + 로그인 안내
+function GateChrome({ signedIn }: { signedIn: boolean }) {
+  return (
+    <div className="tournament theme-dark">
+      <header className="site-head"><PlatformBar /></header>
+      <main><PrivateGate signedIn={signedIn} /></main>
     </div>
   );
 }

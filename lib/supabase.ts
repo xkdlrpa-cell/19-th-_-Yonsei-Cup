@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Card, Goal, Match, Tournament } from "./types";
 import { assembleTournament } from "./assemble";
+import { syncSessionCookie } from "./session-cookie";
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -8,10 +9,14 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 export const supabaseConfigured = () => Boolean(URL && KEY);
 
 let browserClient: SupabaseClient | null = null;
-// 운영진 화면(브라우저)용. 로그인 상태를 브라우저에 유지한다.
+// 운영진·열람자 화면(브라우저)용. 로그인 상태를 브라우저에 유지하고, 서버 화면용 쿠키에도 맞춰 둔다 (lib/session-cookie.ts)
 export function getBrowserClient() {
   if (!URL || !KEY) throw new Error("Supabase 환경변수(NEXT_PUBLIC_SUPABASE_URL / ANON_KEY)가 없습니다.");
-  return (browserClient ??= createClient(URL, KEY));
+  if (!browserClient) {
+    browserClient = createClient(URL, KEY);
+    browserClient.auth.onAuthStateChange((_event, session) => syncSessionCookie(session));
+  }
+  return browserClient;
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

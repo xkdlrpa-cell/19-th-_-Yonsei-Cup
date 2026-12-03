@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getTournament } from "@/lib/data";
+import { loadTournamentData } from "@/lib/access";
 import { computeGroupStandings } from "@/lib/standings";
 import { computeScorers } from "@/lib/scorers";
 import { statsScope } from "@/lib/league";
@@ -9,8 +9,8 @@ import type { TournamentMeta } from "@/lib/tournaments";
 import TeamName from "../TeamName";
 
 // 리그 하나의 요약 (우승·1~3위·득점 1위·경기 수)
-async function summary(m: TournamentMeta) {
-  const t = await getTournament(m.id);
+async function summary(m: TournamentMeta, isPrivate: boolean) {
+  const t = await loadTournamentData(m.id, isPrivate);
   const s = statsScope(t, m.rules);
   const rows = Object.values(computeGroupStandings(s.teams, s.matches, t.manualOrder, m.rules))[0] ?? [];
   const played = s.matches.filter((x) => x.homeScore !== null).length;
@@ -19,9 +19,9 @@ async function summary(m: TournamentMeta) {
 }
 
 // 묶음 첫 화면: 리그(대회)마다 카드 하나, 카드 색 = 그 리그 색
-export default async function CollectionHome({ page }: { page: CollectionPage }) {
+export default async function CollectionHome({ page, privateIds = [] }: { page: CollectionPage; privateIds?: string[] }) {
   const { collection: c, members } = page;
-  const sums = await Promise.all(members.map(summary));
+  const sums = await Promise.all(members.map((m) => summary(m, privateIds.includes(m.id))));
   return (
     <>
       <section className="hero" style={Object.fromEntries(members.slice(0, 4).map((m, i) => [`--c${i + 1}`, m.branding.primary]))}>
