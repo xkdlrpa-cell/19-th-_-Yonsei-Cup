@@ -1,6 +1,8 @@
 // 대회별 규칙 설정값. DB tournaments.rules(jsonb) / data/<회차>/tournament.json 의 "rules".
 // 지금(2단계)은 저장·표시만 하고, 순위·대진 계산이 이 값을 읽는 건 다음 단계(규칙 엔진)에서 한다.
 // head_to_head(승자승)·manual(추첨 등)은 자동 계산하지 않는다. 그 앞까지 같으면 운영진이 순서를 고정한다.
+export type InputStep = "score" | "goals" | "cards" | "mom";
+export const INPUT_STEPS: InputStep[] = ["score", "goals", "cards", "mom"];
 export type Tiebreaker = "points" | "goal_diff" | "goals_for" | "most_wins" | "fair_play" | "head_to_head" | "manual";
 
 export interface TournamentRules {
@@ -15,6 +17,9 @@ export interface TournamentRules {
   zones?: { promote: number; promoteLabel: string; relegate: number; relegateLabel: string };
   // 경기별 수훈선수 표기 (연세배 'ZDP', 일반 리그 'MOM')
   playerOfMatchLabel?: string;
+  // 모바일 결과 입력 화면 설정. steps: 단계 순서(검토는 항상 마지막), assists: 도움 칸을 처음부터 펼칠지
+  // 기록지 양식이 대회마다 달라서 순서만 바꿀 수 있게 둔다. 없으면 기본 순서(스코어→득점→카드→MOM)
+  input?: { steps?: InputStep[]; assists?: boolean };
   // 토너먼트 동점: extraTimeFromRound 라운드부터 연장 후 승부차기, 그 전은 바로 승부차기. null이면 전부 바로 승부차기
   knockout: { divisions: string[]; extraTimeFromRound: string | null };
 }
@@ -54,6 +59,12 @@ export function parseRules(raw: any): TournamentRules {
       ? { zones: { promote: r.zones.promote, promoteLabel: String(r.zones.promoteLabel ?? "승격"), relegate: r.zones.relegate, relegateLabel: String(r.zones.relegateLabel ?? "강등") } }
       : {}),
     ...(typeof r.playerOfMatchLabel === "string" ? { playerOfMatchLabel: r.playerOfMatchLabel } : {}),
+    ...(r.input && typeof r.input === "object"
+      ? { input: {
+          ...(Array.isArray(r.input.steps) ? { steps: r.input.steps.filter((x: unknown, i: number, a: unknown[]): x is InputStep => INPUT_STEPS.includes(x as InputStep) && a.indexOf(x) === i) } : {}),
+          ...(typeof r.input.assists === "boolean" ? { assists: r.input.assists } : {}),
+        } }
+      : {}),
     knockout: {
       divisions: Array.isArray(r.knockout?.divisions) && r.knockout.divisions.every((x: unknown) => typeof x === "string") ? r.knockout.divisions : d.knockout.divisions,
       extraTimeFromRound: r.knockout?.extraTimeFromRound === null ? null : typeof r.knockout?.extraTimeFromRound === "string" ? r.knockout.extraTimeFromRound : d.knockout.extraTimeFromRound,

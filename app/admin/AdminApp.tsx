@@ -54,7 +54,7 @@ function Admin({ sb, initialTournament }: { sb: SupabaseClient; initialTournamen
   );
 }
 
-function Login({ sb }: { sb: SupabaseClient }) {
+export function Login({ sb }: { sb: SupabaseClient }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
@@ -105,6 +105,7 @@ function Editor({ sb, tournaments, initial }: { sb: SupabaseClient; tournaments:
   }, [load, sb]);
 
   const current = matches.find((m) => m.id === selected) ?? null;
+  const slug = tournaments.find((t) => t.id === TOURNAMENT)?.slug;
   const tournamentSelect = (
     <>
       <label>대회</label>
@@ -117,6 +118,7 @@ function Editor({ sb, tournaments, initial }: { sb: SupabaseClient; tournaments:
     <div className="row" style={{ marginBottom: 12 }}>
       <button className={mode === "match" ? "" : "ghost"} onClick={() => setMode("match")}>경기별 입력</button>
       <button className={mode === "import" ? "" : "ghost"} onClick={() => setMode("import")}>기록지 CSV 가져오기</button>
+      {slug && <a className="ghost-link" href={`/${slug}/admin/input`}>휴대폰 입력 화면 →</a>}
     </div>
   );
   if (mode === "import") {
