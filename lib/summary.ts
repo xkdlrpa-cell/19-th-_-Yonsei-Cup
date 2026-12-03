@@ -34,6 +34,9 @@ export function formOf(team: string, matches: Match[]) {
       const mine = m.home === team ? m.homeScore! : m.awayScore!;
       const theirs = m.home === team ? m.awayScore! : m.homeScore!;
       const opp = m.home === team ? m.away : m.home;
-      return { id: m.id, result: mine > theirs ? "W" : mine < theirs ? "L" : "D", label: `${opp} ${mine}:${theirs}` } as const;
+      return {
+        id: m.id, result: mine > theirs ? "W" : mine < theirs ? "L" : "D", label: `${opp} ${mine}:${theirs}`,
+        opp, score: `${mine}:${theirs}`, date: m.date, home: m.home === team, forfeit: m.forfeit, pk: m.homePk !== null ? (m.home === team ? `${m.homePk}:${m.awayPk}` : `${m.awayPk}:${m.homePk}`) : null,
+      } as const;
     });
 }
