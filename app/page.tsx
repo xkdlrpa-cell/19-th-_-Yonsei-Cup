@@ -3,14 +3,13 @@ import { listTournaments } from "@/lib/tournaments";
 import { getTournament } from "@/lib/data";
 import { PLATFORM } from "@/lib/platform";
 import { stageLabel } from "@/lib/league";
-import { computeGroupStandings } from "@/lib/standings";
 
 export const revalidate = 300; // 소개 페이지. 운영 사례 숫자만 5분마다 새로 센다
 
 // 시작 페이지 = 라운드로그 소개 (보는 사람: 우리 대회에도 써 볼까 하는 운영진)
-// 톤: 대회 화면의 어두운 색(바탕 #070d1a, 카드 #0f1828, 파랑 #7aa2ff)을 이어 써서 같은 사이트로 보이게.
+// 톤: 밝은 바탕. 첫 화면은 가짜 창 대신 실제 대회 화면 캡처(public/landing, 화면이 크게 바뀌면 다시 찍는다).
 // 문구 원칙: 실제로 되는 것만 쓴다. 연세배는 대회가 끝난 뒤 실제 기록지로 구축한 사례라 '실시간 운영'처럼 쓰지 않는다.
-// 첫 화면 표는 예시가 아니라 공개 사례 대회의 실제 순위표. 대회 목록은 /tournaments.
+// 숫자는 공개 사례 대회 데이터에서 매번 센다. 대회 목록은 /tournaments.
 
 const Icon = ({ d, size = 24 }: { d: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -56,12 +55,13 @@ export default async function Landing() {
   const mail = contact && contact.includes("@") && !contact.startsWith("http") ? contact : null;
 
   // 첫 화면에 보여 줄 실제 사례: 공개 대회 중 기록된 경기가 가장 많은 대회
-  const fi = data.length ? data.map((_, i) => i).sort((a, b) => played(b).length - played(a).length)[0] : -1;
+  // 첫 화면 캡처가 연세배 화면이라 연세배가 공개돼 있으면 연세배를 쓴다(캡처와 숫자가 같은 대회여야 함)
+  const CAPTURED = "yonsei-19";
+  const ci = listed.findIndex((m) => m.slug === CAPTURED);
+  const fi = ci >= 0 ? ci : data.length ? data.map((_, i) => i).sort((a, b) => played(b).length - played(a).length)[0] : -1;
+  const captured = ci >= 0;
   const feat = fi >= 0 ? { meta: listed[fi], t: data[fi] } : null;
-  const featGroups = feat ? Object.entries(computeGroupStandings(feat.t.teams, feat.t.matches, feat.t.manualOrder, feat.meta.rules)).sort(([a], [b]) => a.localeCompare(b)) : [];
-  const [featGroup, featRows] = featGroups[0] ?? ["", []];
-  const featLast = fi >= 0 ? lastMatch(fi) : null;
-  const featGoals = feat ? feat.t.goals.reduce((g, x) => g + x.goals, 0) : 0;
+  const featGoals = feat ? feat.t.matches.filter((m) => m.homeScore !== null && !m.forfeit).reduce((g, m) => g + (m.homeScore ?? 0) + (m.awayScore ?? 0), 0) : 0; // 몰수 3:0·승부차기 제외 실제 득점
 
   return (
     <div className="landing">
@@ -78,51 +78,41 @@ export default async function Landing() {
         </div>
       </header>
 
-      <section className="ld-hero">
-        <div className="ld-in ld-hero-in">
-          <div className="ld-copy">
-            <div className="ld-tag"><i aria-hidden />아마추어 축구대회 기록 플랫폼</div>
-            <h1>경기 결과부터 순위까지,<br />한곳에서.</h1>
-            <p>운영진이 경기 결과를 입력하면 순위표·득점 순위·팀 기록이 설정한 대회 규정대로 계산됩니다. 참가자는 대회 링크 하나로 확인합니다.</p>
-            <div className="ld-cta">
-              <a href="#cases" className="ld-btn primary">운영 사례 보기</a>
-              <a href="#guide" className="ld-btn">도입 안내</a>
+      <section className="lh-hero">
+        <div className="ld-in lh-in">
+          <div className="lh-copy">
+            <div className="lh-eyebrow">아마추어 축구대회 기록 플랫폼</div>
+            <h1>경기 결과를 한 번 입력하면, 순위와 대진까지 자동으로.</h1>
+            <p>운영진이 스코어와 득점자를 넣으면 대회 규정대로 순위표·대진표·개인 기록이 바로 바뀝니다. 참가자는 링크 하나로 확인합니다.</p>
+            <div className="lh-cta">
+              <Link href={feat ? `/${feat.meta.slug}` : "/tournaments"} className="lh-btn primary">실제 대회 보기</Link>
+              <a href="#features" className="lh-btn">운영 기능 살펴보기</a>
             </div>
           </div>
-          {feat && featRows.length > 0 && (
-            <Link href={`/${feat.meta.slug}/standings`} className="ld-shot" aria-label={`${feat.meta.name} 순위표 보기`}>
-              <div className="ld-shot-bar"><i /><i /><i /><span>/{feat.meta.slug}/standings</span></div>
-              <div className="ld-shot-body">
-                <div className="ld-shot-title">{feat.meta.rules.format === "league" ? "리그 순위" : `${featGroup}조 순위`}</div>
-                <table>
-                  <thead><tr><th>#</th><th>팀</th><th>경기</th><th>득실</th><th>승점</th></tr></thead>
-                  <tbody>
-                    {featRows.slice(0, 4).map((r) => (
-                      <tr key={r.team} className={`r${r.rank}`}>
-                        <td>{r.rank}</td><td>{r.team}</td><td>{r.played}</td><td>{r.gd > 0 ? `+${r.gd}` : r.gd}</td><td>{r.points}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {featLast && (
-                  <div className="ld-shot-match"><span>{stageLabel(featLast)}</span><b>{featLast.home}</b><strong>{featLast.homeScore} : {featLast.awayScore}</strong><b>{featLast.away}</b></div>
-                )}
-              </div>
-              <div className="ld-shot-cap">실제 화면 · {feat.meta.name}</div>
-            </Link>
+          {feat && captured && (
+            <figure className="lh-shot">
+              <Link href={`/${feat.meta.slug}/records`} className="lh-pc" aria-label={`${feat.meta.name} 기록 화면 보기`}>
+                <img src="/landing/records-pc.webp" width={1600} height={938} alt={`${feat.meta.name} 기록 화면`} fetchPriority="high" />
+              </Link>
+              <Link href={`/${feat.meta.slug}/standings`} className="lh-phone" aria-label={`${feat.meta.name} 조별 순위 화면 보기`}>
+                <img src="/landing/standings-mo.webp" width={600} height={1128} alt={`${feat.meta.name} 모바일 조별 순위 화면`} />
+              </Link>
+              <figcaption>실제 화면 · {feat.meta.name} 기록·조별 순위</figcaption>
+            </figure>
           )}
         </div>
       </section>
 
       {feat && (
-        <section className="ld-src" aria-label="운영 사례 요약">
-          <div className="ld-in">
-            <Link href={`/${feat.meta.slug}`} className="ld-src-line">
-              <b>{feat.meta.startDate?.slice(0, 4)} {feat.meta.name}</b>
-              <span>{feat.t.teams.length}팀 참가</span>
-              <span>{played(fi).length}경기 기록</span>
-              <span>{featGoals}골 기록</span>
-              <em>대회 화면 보기 →</em>
+        <section className="lh-stats" aria-label="운영 사례 숫자">
+          <div className="ld-in lh-stats-in">
+            <dl>
+              <div><dt>참가팀</dt><dd>{feat.t.teams.length}</dd></div>
+              <div><dt>경기</dt><dd>{feat.t.matches.length}</dd></div>
+              <div><dt>골</dt><dd>{featGoals}</dd></div>
+            </dl>
+            <Link href={`/${feat.meta.slug}`} className="lh-stats-note">
+              {feat.meta.startDate?.slice(0, 4)} {feat.meta.name} 운영 기록 · 골은 몰수·승부차기 제외 실제 득점 <em>대회 화면 보기 →</em>
             </Link>
           </div>
         </section>
