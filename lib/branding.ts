@@ -10,10 +10,12 @@ export interface Branding {
   organizerLabel: string; // 헤더 위 작은 글씨. "FC YONSEI"
   footerNote: string | null; // 푸터 주최 설명
   source: string | null; // 결과 출처
+  style: "standard" | "matchday"; // 화면 톤. matchday = 검정 바탕 경기 띠·굵은 영문 제목·1~3위 금은동 (스포츠 게시물 톤)
+  kicker: string | null; // 히어로 위 영문 한 줄 (matchday). 예: "2026 SUPREME LEAGUE"
 }
 
 export const DEFAULT_BRANDING: Branding = {
-  primary: "#1e293b", secondary: "#334155", accent: "#c8a24a", logo: null, favicon: null, organizerLabel: "", footerNote: null, source: null,
+  primary: "#1e293b", secondary: "#334155", accent: "#c8a24a", logo: null, favicon: null, organizerLabel: "", footerNote: null, source: null, style: "standard", kicker: null,
 };
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -31,6 +33,8 @@ export function parseBranding(raw: any, organizer: string | null): Branding {
     organizerLabel: str(b.organizerLabel) ?? organizer ?? "",
     footerNote: str(b.footerNote) ?? (organizer ? `주최 ${organizer}` : null),
     source: str(b.source),
+    style: b.style === "matchday" ? "matchday" : "standard",
+    kicker: str(b.kicker),
   };
 }
 

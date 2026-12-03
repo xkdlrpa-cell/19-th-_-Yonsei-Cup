@@ -1,5 +1,6 @@
 import TestBanner from "../../TestBanner";
 import { loadTournamentPage, type SlugParams } from "../context";
+import TeamName from "../../TeamName";
 
 export const revalidate = 60; // 미리 만들어 둔 화면을 바로 보여 준다. 운영진 저장 시 즉시, 그 밖엔 최대 60초마다 새로 만든다 (lib/cache-config.ts)
 import { computeGroupStandings } from "@/lib/standings";
@@ -83,9 +84,9 @@ function LeagueStandings({ meta, t }: Loaded) {
           <thead><tr><th>#</th><th style={{ textAlign: "left" }}>팀</th><th className="d">경기</th><th className="d">승</th><th className="d">무</th><th className="d">패</th><th className="d">득점</th><th className="d">실점</th><th><abbr title="골득실 (득점 − 실점)">득실</abbr></th><th className="pts">승점</th><th>결과</th></tr></thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.team} data-team={r.team} data-rank={r.rank} data-points={r.points} className={zone(r.rank) === "up" ? "q1" : zone(r.rank) === "down" ? "q2" : ""}>
+              <tr key={r.team} data-team={r.team} data-rank={r.rank} data-points={r.points} className={[zone(r.rank) === "up" ? "q1" : zone(r.rank) === "down" ? "q2" : "", r.rank <= 3 ? `top${r.rank}` : ""].filter(Boolean).join(" ") || undefined}>
                 <td className="rk">{r.rank}</td>
-                <td className="team">{r.team}{r.tiedWith.length > 0 && <span className="note"> (동률·운영진 지정 필요)</span>}
+                <td className="team"><TeamName name={r.team} />{r.tiedWith.length > 0 && <span className="note"> (동률·운영진 지정 필요)</span>}
                   <span className="sub">{r.played}경기 {r.won}승 {r.drawn}무 {r.lost}패 · {r.gf}득 {r.ga}실</span></td>
                 <td className="d">{r.played}</td><td className="d">{r.won}</td><td className="d">{r.drawn}</td><td className="d">{r.lost}</td>
                 <td className="d">{r.gf}</td><td className="d">{r.ga}</td>

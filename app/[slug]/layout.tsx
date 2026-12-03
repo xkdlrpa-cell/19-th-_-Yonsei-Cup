@@ -5,6 +5,7 @@ import Nav from "../Nav";
 import { getTournamentMeta, listTournaments, type TournamentMeta } from "@/lib/tournaments";
 import { brandingStyle } from "@/lib/branding";
 import { PLATFORM } from "@/lib/platform";
+import { getCollection, getCollectionOf, type CollectionPage } from "@/lib/collections";
 
 // 서버 함수 리전(서울 icn1)은 vercel.json의 regions로 정한다. Next 16에서 preferredRegion은 더 이상 쓰이지 않아 미국(iad1)에서 돌고 있었다.
 
@@ -19,8 +20,12 @@ type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
 const shortName = (m: TournamentMeta) => (m.series ? `${m.edition ? `제${m.edition}회 ` : ""}${m.series}` : m.name);
 
 export async function generateMetadata({ params }: Omit<Props, "children">): Promise<Metadata> {
-  const meta = await getTournamentMeta((await params).slug);
-  if (!meta) return {};
+  const slug = (await params).slug;
+  const meta = await getTournamentMeta(slug);
+  if (!meta) {
+    const col = await getCollection(slug);
+    return col ? { title: `${col.collection.name} | ${PLATFORM.name}`, description: col.collection.description ?? undefined } : {};
+  }
   const by = meta.branding.organizerLabel || PLATFORM.name;
   return {
     title: `${meta.name} | ${by}`,
@@ -32,11 +37,28 @@ export async function generateMetadata({ params }: Omit<Props, "children">): Pro
 export default async function TournamentLayout({ children, params }: Props) {
   const { slug } = await params;
   const meta = await getTournamentMeta(slug);
-  if (!meta) notFound();
+  if (!meta) {
+    const col = await getCollection(slug);
+    if (!col) notFound();
+    return <CollectionChrome page={col}>{children}</CollectionChrome>;
+  }
   const b = meta.branding;
+  const family = await getCollectionOf(meta);
   return (
-    <div className="tournament" style={brandingStyle(b)}>
+    <div className={`tournament${b.style === "matchday" ? " theme-matchday" : ""}`} style={brandingStyle(b)}>
+      {/* matchday 톤의 영문 제목용 넓은 굵은 글꼴. 이 톤의 대회에서만 받는다 */}
+      {b.style === "matchday" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112..125,700..900&display=swap" />}
       <header className="site-head">
+        {family && (
+          <nav className="family" aria-label={`${family.collection.name} 리그`}>
+            <Link href={`/${family.collection.slug}`} className="family-home">{family.collection.name}</Link>
+            <span className="family-list">
+              {family.members.map((m) => (
+                <Link key={m.id} href={`/${m.slug}`} className={m.id === meta.id ? "on" : ""} aria-current={m.id === meta.id ? "page" : undefined} style={{ ["--c" as string]: m.branding.primary }}>{m.short ?? m.name}</Link>
+              ))}
+            </span>
+          </nav>
+        )}
         <div className="bar">
           <Link href={`/${meta.slug}`} className="brand" aria-label={`${meta.name} 홈`}>
             {b.logo ? <img src={b.logo} alt={`${meta.organizer ?? meta.name} 로고`} className="mark" /> : <span className="mark text-mark" aria-hidden>{(meta.series ?? meta.name).slice(0, 1)}</span>}
@@ -59,6 +81,35 @@ export default async function TournamentLayout({ children, params }: Props) {
               {b.source && <>결과 출처: {b.source} · </>}
               <Link href="/">{PLATFORM.name}</Link> · <Link href={`/${meta.slug}/admin`}>운영진</Link>
             </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+// 묶음 주소(/<묶음>)의 머리·바닥. 묶음 색과 톤을 쓰고, 리그 메뉴는 첫 화면의 카드로 대신한다
+function CollectionChrome({ page, children }: { page: CollectionPage; children: React.ReactNode }) {
+  const c = page.collection;
+  const b = c.branding;
+  return (
+    <div className={`tournament collection${b.style === "matchday" ? " theme-matchday" : ""}`} style={brandingStyle(b)}>
+      {b.style === "matchday" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112..125,700..900&display=swap" />}
+      <header className="site-head">
+        <div className="bar">
+          <Link href={`/${c.slug}`} className="brand" aria-label={`${c.name} 홈`}>
+            <span className="mark text-mark" aria-hidden>{c.name.replace(/^\d{4}\s*/, "").slice(0, 1)}</span>
+            <span className="brand-text"><span className="event">{c.name}</span></span>
+          </Link>
+        </div>
+      </header>
+      <main>{children}</main>
+      <footer className="site-foot">
+        <div className="foot-in">
+          <div>
+            <b>{c.name}</b>
+            {b.footerNote && <div>{b.footerNote}</div>}
+            <div className="foot-sub">{b.source && <>결과 출처: {b.source} · </>}<Link href="/">{PLATFORM.name}</Link></div>
           </div>
         </div>
       </footer>
