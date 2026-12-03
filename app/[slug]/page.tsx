@@ -6,7 +6,7 @@ import { computeScorers, goalCoverage } from "@/lib/scorers";
 import MatchCard from "../MatchCard";
 import { computeGroupStandings } from "@/lib/standings";
 import { pomLabel, statsScope } from "@/lib/league";
-import { fmtDay, scorersOf } from "./ScheduleList";
+import { correctionProps, fmtDay, scorersOf } from "./ScheduleList";
 import CollectionHome from "./CollectionHome";
 import { resolveCollection, resolveTournament } from "@/lib/access";
 import type { OutcomeKind, SeasonOutcome } from "@/lib/tournament-rules";
@@ -93,7 +93,7 @@ export default async function HomePage(props: SlugParams) {
       <div className="dash">
         <section>
           <div className="sec-head"><h2>최근 경기</h2></div>
-          {recent.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(t, m.id)} pom={pom} />)}
+          {recent.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(t, m.id)} pom={pom} {...correctionProps(t, meta.slug, m.id)} />)}
         </section>
         <section>
           <div className="sec-head"><h2>다음 경기</h2></div>

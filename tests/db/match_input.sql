@@ -70,7 +70,7 @@ select rls_test.ok('E: 두 번째 요청 뒤에도 득점 3줄', (select count(*
 
 -- E: 정정 (사유 필수, 바뀐 득점 한 줄만 이력에 남음)
 select rls_test.fails('E: 결과 있는 경기 사유 없이 정정 거절',
-  format($q$select confirm_match_draft('test', 'TEST-2', '{"home_score":2,"away_score":1}', %L, '', 3)$q$, (select ts from rls_test.v where k = 'after1')), '수정 사유');
+  format($q$select confirm_match_draft('test', 'TEST-2', '{"home_score":0,"away_score":0}', %L, '', 3)$q$, (select ts from rls_test.v where k = 'after1')), '수정 사유');
 create temp table n_before as select count(*) n from audit_logs where tournament_id = 'test' and match_id = 'TEST-2' and table_name = 'goals';
 select rls_test.ok('E: 사유 넣고 정정 성공', (confirm_match_draft('test', 'TEST-2', (select jsonb_build_object(
   'home_score', 2, 'away_score', 1, 'zdp_team', '테스트 B', 'zdp_number', '9', 'zdp_name', '가나',
@@ -83,7 +83,7 @@ select rls_test.ok('E: 사유 넣고 정정 성공', (confirm_match_draft('test'
 select rls_test.ok('E: 득점 이력은 바뀐 1줄만 추가',
   (select count(*) from audit_logs where tournament_id = 'test' and match_id = 'TEST-2' and table_name = 'goals') - (select n from n_before) = 1);
 select rls_test.ok('E: 그 이력은 update', (select action from audit_logs where tournament_id = 'test' and match_id = 'TEST-2' and table_name = 'goals' order by id desc limit 1) = 'update');
-select rls_test.ok('E: 득점 이력에 수정 사유', (select reason from audit_logs where tournament_id = 'test' and match_id = 'TEST-2' and table_name = 'goals' order by id desc limit 1) = '도움 누락 정정');
+select rls_test.ok('E: 득점 이력에 수정 사유', (select reason from audit_logs where tournament_id = 'test' and match_id = 'TEST-2' and table_name = 'goals' order by id desc limit 1) = '기타 · 도움 누락 정정');
 reset role;
 select rls_test.ok('E: 경기 행 사유는 비워짐', (select edit_reason from matches where tournament_id = 'test' and id = 'TEST-2') is null);
 select rls_test.as_user('00000000-0000-0000-0000-00000000000c'); set role authenticated;
