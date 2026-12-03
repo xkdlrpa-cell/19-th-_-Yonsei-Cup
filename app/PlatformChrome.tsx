@@ -20,7 +20,7 @@ export default function PlatformChrome({ children }: { children: React.ReactNode
           <div>
             <b>{PLATFORM.name}</b>
             <div>{PLATFORM.intro}</div>
-            <div className="foot-sub"><Link href="/admin">운영진</Link></div>
+            {/* 운영진 로그인은 각 대회 화면 바닥글(/대회주소/admin)에서만. 플랫폼 관리 화면(/admin)은 링크하지 않는다 */}
           </div>
         </div>
       </footer>

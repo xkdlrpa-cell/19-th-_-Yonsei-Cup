@@ -73,7 +73,6 @@ export default async function Landing() {
             <a href="#features" className="ld-link">기능</a>
             <a href="#cases" className="ld-link">운영 사례</a>
             <a href="#guide" className="ld-link">도입 안내</a>
-            <Link href="/admin" className="ld-link">운영진 로그인</Link>
             <a href="#contact" className="ld-ask">문의하기</a>
           </nav>
         </div>
@@ -224,7 +223,7 @@ export default async function Landing() {
         <div className="ld-in">
           <div className="ld-foot-bottom">
             <span><b>{PLATFORM.name}</b> · {PLATFORM.intro}</span>
-            <span className="ld-foot-links"><Link href="/tournaments">대회 목록</Link><Link href="/admin">운영진</Link><span>© {new Date().getFullYear()}</span></span>
+            <span className="ld-foot-links"><Link href="/tournaments">대회 목록</Link><span>© {new Date().getFullYear()}</span></span>
           </div>
         </div>
       </footer>
