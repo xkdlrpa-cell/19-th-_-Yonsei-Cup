@@ -13,7 +13,7 @@ export interface TournamentRules {
   manualLabel?: string;
   // 풀리그 순위표 승강 구간 표시. 위에서 promote팀·아래에서 relegate팀
   zones?: { promote: number; promoteLabel: string; relegate: number; relegateLabel: string };
-  // 경기별 수훈선수 표기 (연세배 'ZDP', SUFA 'MOM')
+  // 경기별 수훈선수 표기 (연세배 'ZDP', 일반 리그 'MOM')
   playerOfMatchLabel?: string;
   // 토너먼트 동점: extraTimeFromRound 라운드부터 연장 후 승부차기, 그 전은 바로 승부차기. null이면 전부 바로 승부차기
   knockout: { divisions: string[]; extraTimeFromRound: string | null };
