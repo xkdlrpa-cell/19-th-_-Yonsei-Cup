@@ -32,6 +32,11 @@ describe("팀 기록 (19회 실제 데이터)", () => {
 
 describe("선수 기록", () => {
   it("19회는 도움 기록이 없다 → 도움 칸 숨김", () => expect(hasAssistData(t.goals)).toBe(false));
+  it("이름 없이 적힌 카드('(이름 미기재)')는 선수 기록에 행으로 나오지 않는다", () => {
+    const ps = computePlayerRecords(t.goals, t.cards, t.matches);
+    expect(ps.some((p) => p.player.startsWith("("))).toBe(false);
+    expect(t.cards.some((c) => c.player === "(이름 미기재)")).toBe(true); // 데이터에는 있다 (팀 기록에는 들어감)
+  });
   it("득점 합 = 자책골 뺀 득점, ZDP 합 = ZDP 있는 경기 수", () => {
     const ps = computePlayerRecords(t.goals, t.cards, t.matches);
     expect(ps.reduce((n, p) => n + p.goals, 0)).toBe(t.goals.filter((g) => !g.ownGoal).reduce((n, g) => n + g.goals, 0));

@@ -119,7 +119,7 @@ export function computePlayerRecords(goals: Goal[], cards: Card[], matches: Matc
     if (g.assist && !g.ownGoal) get(g.team, g.assist, g.assistNumber).assists += 1;
   }
   for (const c of cards) {
-    if (!c.player) continue; // 이름 없는 카드는 팀 기록에만
+    if (!c.player || /^\(.*\)$/.test(c.player.trim())) continue; // 이름 없는 카드('(이름 미기재)' 포함)는 팀 기록에만
     const r = get(c.team, c.player, c.shirtNumber);
     if (c.card === "퇴장") r.red++; else r.yellow++;
   }
