@@ -3,6 +3,7 @@ import { loadTournamentPage } from "../context";
 import { pomLabel, stageLabel } from "@/lib/league";
 import { minuteKey } from "@/lib/match-input";
 import type { Card, Goal, Match } from "@/lib/types";
+import { correctionsOf, type Correction } from "@/lib/corrections";
 import PrintButton from "./PrintButton";
 
 // 확정된 경기 기록지: 종이 기록지와 비슷한 한 장짜리 화면. 브라우저 인쇄로 PDF 저장·출력.
@@ -35,14 +36,14 @@ export default async function SheetPage({ params, searchParams }: Props) {
         <span>{q.date ? `${q.date.replaceAll("-", ".")} · ${matches.length}경기` : `${matches[0].id} 경기 기록`}</span>
         <PrintButton />
       </div>
-      {matches.map((m) => <Sheet key={m.id} name={meta.name} m={m} goals={t.goals.filter((g) => g.matchId === m.id)} cards={t.cards.filter((c) => c.matchId === m.id)} pom={label} />)}
+      {matches.map((m) => <Sheet key={m.id} name={meta.name} m={m} goals={t.goals.filter((g) => g.matchId === m.id)} cards={t.cards.filter((c) => c.matchId === m.id)} pom={label} corrections={correctionsOf(t.corrections, m.id)} />)}
     </div>
   );
 }
 
 const kst = (iso: string | null) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-");
 
-function Sheet({ name, m, goals, cards, pom }: { name: string; m: Match; goals: Goal[]; cards: Card[]; pom: string }) {
+function Sheet({ name, m, goals, cards, pom, corrections }: { name: string; m: Match; goals: Goal[]; cards: Card[]; pom: string; corrections: Correction[] }) {
   const side = (team: string) => goals.filter((g) => g.team === team).sort((a, b) => minuteKey(a.minute ?? "") - minuteKey(b.minute ?? ""));
   const done = m.homeScore !== null;
   // 기록지에 경기 분 대신 시각(18:54)으로 적은 대회면 칸 이름도 '시각'
@@ -97,7 +98,20 @@ function Sheet({ name, m, goals, cards, pom }: { name: string; m: Match; goals: 
         {m.note && <div><dt>메모</dt><dd>{m.note}</dd></div>}
         <div><dt>마지막 수정</dt><dd>{kst(m.updatedAt)}</dd></div>
       </dl>
-      <p className="sheet-src">Roundlog에 확정된 기록으로 만든 문서입니다. 정정되면 이 화면도 바뀌고, 변경 이력은 운영진 화면에 남습니다.</p>
+      {corrections.length > 0 && (
+        <section className="sheet-fix" id="corrections">
+          <h3>정정 기록</h3>
+          <ol>
+            {corrections.map((c, i) => (
+              <li key={i}>
+                <div className="sheet-fix-head"><b>{kst(c.at)}</b><span>{c.category}</span></div>
+                <ul>{c.lines.map((l, j) => <li key={j}>{l}</li>)}</ul>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <p className="sheet-src">Roundlog에 확정된 기록으로 만든 문서입니다. 확정 뒤 고친 내용은 정정 기록으로 날짜·사유와 함께 남습니다.</p>
     </article>
   );
 }

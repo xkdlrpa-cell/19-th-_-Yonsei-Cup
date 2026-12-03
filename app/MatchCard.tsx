@@ -1,9 +1,13 @@
 import type { Match } from "@/lib/types";
 import { winnerOf } from "@/lib/standings";
 import { stageLabel } from "@/lib/league";
+import Link from "next/link";
 import TeamName from "./TeamName";
 
-export default function MatchCard({ m, scorers = [], pom = "ZDP" }: { m: Match; scorers?: string[]; pom?: string }) {
+// corrected: 이 경기의 마지막 정정 날짜('12/3'). 누르면 기록지의 정정 기록으로 간다
+export default function MatchCard({ m, scorers = [], pom = "ZDP", corrected, sheetHref }: {
+  m: Match; scorers?: string[]; pom?: string; corrected?: string; sheetHref?: string;
+}) {
   const w = winnerOf(m);
   const played = m.homeScore !== null;
   const label = stageLabel(m);
@@ -14,6 +18,9 @@ export default function MatchCard({ m, scorers = [], pom = "ZDP" }: { m: Match; 
         <span className="tag">{label}</span>
         <span>{m.time ?? (m.forfeit ? "경기 미진행" : m.stageType === "league" || m.stageType === "promotion" ? m.date.slice(5).replace("-", "/") : "시간 미정")}</span>
         {m.forfeit && <span className="tag warn">몰수</span>}
+        {corrected && (sheetHref
+          ? <Link className="tag fix" href={`${sheetHref}#corrections`} title="정정 내용 보기">정정됨 · {corrected}</Link>
+          : <span className="tag fix">정정됨 · {corrected}</span>)}
         <span className="mid">{m.id}</span>
       </div>
       <div className="match">

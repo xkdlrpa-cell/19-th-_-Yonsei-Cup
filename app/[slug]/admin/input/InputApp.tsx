@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { dayPostText } from "@/lib/post-text";
+import { CORRECTION_CATEGORIES, correctionNoticeText } from "@/lib/corrections";
 import { cardBlocks, paginate } from "@/lib/day-card";
 import { cardFromRow, getBrowserClient, goalFromRow, MATCH_COLUMNS, matchFromRow, supabaseConfigured } from "@/lib/supabase";
 import type { Match } from "@/lib/types";
@@ -20,6 +21,7 @@ import {
 import { Login } from "../../../admin/AdminApp";
 
 type T = { id: string; slug: string; name: string; rules: TournamentRules };
+type CorrectionResult = { id: string; category: string; lines: string[] };
 type Draft = { match_id: string; data: InputState; base_version: string | null; rev: number; status: "draft" | "confirmed"; updated_by: string | null; updated_at: string };
 
 export default function InputApp({ tournament, matchId }: { tournament: T; matchId?: string }) {
@@ -186,7 +188,7 @@ function MatchInput({ sb, t, matchId, me }: { sb: SupabaseClient; t: T; matchId:
   const [loadErr, setLoadErr] = useState("");
   const [step, setStep] = useState(0);
   const [save, setSave] = useState<SaveState>({ k: "idle" });
-  const [done, setDone] = useState<{ at: string; corrected: boolean } | null>(null);
+  const [done, setDone] = useState<{ at: string; correction: CorrectionResult | null } | null>(null);
   const rev = useRef(0);
   const dirty = useRef(false);
   const hadResult = useRef(false);
@@ -269,9 +271,10 @@ function MatchInput({ sb, t, matchId, me }: { sb: SupabaseClient; t: T; matchId:
       <div className="admin mi">
         <div className="card mi-done">
           <div className="mi-done-mark" aria-hidden>✓</div>
-          <h1>{done.corrected ? "정정 완료" : "확정 완료"}</h1>
+          <h1>{done.correction ? "정정 완료" : hadResult.current ? "바뀐 내용 없음" : "확정 완료"}</h1>
           <p className="mi-final"><b>{match.home}</b> {s.homeScore} : {s.awayScore} <b>{match.away}</b>{s.homePk !== null && ` (승부차기 ${s.homePk}:${s.awayPk})`}</p>
-          <p className="muted">{when(done.at)} · 순위표와 기록에 바로 반영됐습니다.{done.corrected && " 변경 전후 값과 사유가 이력에 남았습니다."}</p>
+          <p className="muted">{when(done.at)} · {done.correction || !hadResult.current ? "순위표와 기록에 바로 반영됐습니다." : "기록이 그대로라 정정으로 남기지 않았습니다."}</p>
+          {done.correction && <CorrectionDone t={t} m={{ ...match, homeScore: s.homeScore, awayScore: s.awayScore }} c={done.correction} at={done.at} />}
           <div className="mi-done-links">
             <Link className="btn" href={`/${t.slug}/sheet?match=${encodeURIComponent(match.id)}`}>경기 기록지 보기·인쇄</Link>
             <Link className="btn ghost" href={`/${t.slug}/standings`}>순위표 보기</Link>
@@ -316,7 +319,7 @@ function MatchInput({ sb, t, matchId, me }: { sb: SupabaseClient; t: T; matchId:
         {cur === "mom" && <MomStep m={match} s={s} update={update} roster={roster} label={pomLabel(t.rules)} />}
         {cur === "review" && (
           <ReviewStep sb={sb} t={t} m={match} s={s} checks={checks} roster={roster} version={version} rev={rev} hadResult={hadResult.current}
-            onDone={(at, corrected) => { dropLocal(lk); setDone({ at, corrected }); }} onReload={load} goTo={(k) => setStep(steps.indexOf(k))} />
+            onDone={(at, correction) => { dropLocal(lk); setDone({ at, correction }); }} onReload={load} goTo={(k) => setStep(steps.indexOf(k))} />
         )}
       </div>
 
@@ -544,14 +547,34 @@ function MomStep({ m, s, update, roster, label }: { m: Match; s: InputState; upd
   );
 }
 
+// 정정 완료 화면: 공개되는 바뀐 내용과 인스타 캡션·스토리용 안내 글
+function CorrectionDone({ t, m, c, at }: { t: T; m: Match; c: CorrectionResult; at: string }) {
+  const [copied, setCopied] = useState(false);
+  const url = typeof window === "undefined" ? undefined : `${window.location.origin}/${t.slug}/sheet?match=${encodeURIComponent(m.id)}`;
+  const text = correctionNoticeText({ tournament: t.name, m, category: c.category, lines: c.lines, at, url });
+  async function copy() {
+    try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* 막히면 글상자에서 직접 복사 */ }
+  }
+  return (
+    <div className="mi-fixdone">
+      <b>공개되는 정정 내용 · {c.category}</b>
+      <ul>{c.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+      <p className="muted">경기 카드에 ‘정정됨’이 붙고, 기록지 아래에 이 내용이 남습니다. 고친 사람·내부 메모는 공개되지 않습니다.</p>
+      <button className="ghost" onClick={copy}>{copied ? "복사됨" : "정정 안내 글 복사"}</button>
+      <div className="mi-post"><textarea readOnly value={text} rows={Math.min(12, text.split("\n").length + 3)} onFocus={(e) => e.currentTarget.select()} /></div>
+    </div>
+  );
+}
+
 // ── 5. 검토·확정 ──
 function ReviewStep({ sb, t, m, s, checks, roster, version, rev, hadResult, onDone, onReload, goTo }: {
   sb: SupabaseClient; t: T; m: Match; s: InputState; checks: ReturnType<typeof checkInput>; roster: RosterEntry[]; version: string | null;
-  rev: React.MutableRefObject<number>; hadResult: boolean; onDone: (at: string, corrected: boolean) => void; onReload: () => void; goTo: (k: "score" | "goals" | "cards" | "mom") => void;
+  rev: React.MutableRefObject<number>; hadResult: boolean; onDone: (at: string, correction: CorrectionResult | null) => void; onReload: () => void; goTo: (k: "score" | "goals" | "cards" | "mom") => void;
 }) {
   const candidates = newPlayerCandidates(m, s, roster);
   const [pick, setPick] = useState<Set<string>>(new Set());
   const [reason, setReason] = useState("");
+  const [category, setCategory] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ text: string; conflict?: boolean } | null>(null);
   const errors = checks.filter((c) => c.level === "error");
@@ -561,19 +584,27 @@ function ReviewStep({ sb, t, m, s, checks, roster, version, rev, hadResult, onDo
 
   async function confirmIt() {
     if (errors.length || busy) return;
-    if (hadResult && !reason.trim()) { setErr({ text: "이미 확정된 경기라 수정 사유를 적어야 합니다." }); return; }
     setBusy(true); setErr(null);
     const payload = toPayload(s, candidates.filter((p) => pick.has(keyOf(p))));
-    const { data, error } = await sb.rpc("confirm_match_draft", { t: t.id, m: m.id, p: payload, p_base: version, p_reason: reason.trim() || null, p_rev: rev.current + 1 });
+    const { data, error } = await sb.rpc("confirm_match_draft", { t: t.id, m: m.id, p: payload, p_base: version, p_reason: reason.trim() || null, p_rev: rev.current + 1, p_category: category || null });
     setBusy(false);
-    if (error) { setErr({ text: `확정하지 못했습니다 (아무것도 바뀌지 않았습니다): ${error.message}`, conflict: error.code === "40001" || error.message.includes("먼저 바뀌었") }); return; }
+    if (error) {
+      const conflict = error.code === "40001" || error.message.includes("먼저 바뀌었");
+      const text = conflict
+        ? "이미 처리됐거나 다른 곳에서 먼저 바뀌었습니다. 같은 확정을 두 번 누른 경우일 수 있으니, 최신 기록을 다시 불러와 반영됐는지 확인해 주세요."
+        : error.message.includes("수정 사유")
+          ? "기록이 바뀌어 정정으로 남습니다. 아래에서 정정 사유를 골라 주세요. (아무것도 바뀌지 않았습니다)"
+          : `확정하지 못했습니다 (아무것도 바뀌지 않았습니다): ${error.message}`;
+      setErr({ text, conflict });
+      return;
+    }
     rev.current += 1;
-    const r = data as { version: string; corrected: boolean };
+    const r = data as { version: string; correction: CorrectionResult | null };
     sb.auth.getSession().then(({ data: d }) => {
       const token = d.session?.access_token;
       if (token) fetch("/api/revalidate", { method: "POST", headers: { authorization: `Bearer ${token}` } }).catch(() => {});
     });
-    onDone(r.version, r.corrected);
+    onDone(r.version, r.correction ?? null);
   }
 
   return (
@@ -635,7 +666,16 @@ function ReviewStep({ sb, t, m, s, checks, roster, version, rev, hadResult, onDo
       )}
 
       {hadResult && (
-        <label>수정 사유 (필수)<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="예: 도움 누락 정정, 기록지 재확인" /></label>
+        <div className="mi-fix">
+          <b>정정 사유</b>
+          <p className="muted">확정된 경기라 기록이 바뀌면 정정으로 공개됩니다(경기·바뀐 내용·사유·날짜). 바뀐 게 없으면 고르지 않아도 됩니다.</p>
+          <div className="mi-fix-cats" role="radiogroup" aria-label="정정 사유">
+            {CORRECTION_CATEGORIES.map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={category === c} className={category === c ? "on" : ""} onClick={() => setCategory(category === c ? "" : c)}>{c}</button>
+            ))}
+          </div>
+          <label>내부 메모 (운영진만 봄)<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="예: 6R 기록지 대조, FC○○ 문의" /></label>
+        </div>
       )}
       <button className="mi-confirm" disabled={errors.length > 0 || busy} onClick={confirmIt}>
         {busy ? "확정 중…" : hadResult ? "정정 확정" : "확정하고 공개"}

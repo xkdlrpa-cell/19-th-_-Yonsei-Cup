@@ -14,5 +14,5 @@ grep -v '^create role' tests/db/supabase_shim.sql | $P -d $DB
 for f in supabase/migrations/*.sql; do $P -d $DB -f "$f"; done
 $P -d $DB -f supabase/seed_19.sql
 $P -d $DB -f supabase/test_tournament.sql
-PGOPTIONS="-c client_min_messages=notice" $P -t -d $DB -f tests/db/rls_multi_tournament.sql -f tests/db/match_input.sql 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /" | grep -v "^ *$"
+PGOPTIONS="-c client_min_messages=notice" $P -t -d $DB -f tests/db/rls_multi_tournament.sql -f tests/db/match_input.sql -f tests/db/corrections.sql 2>&1 | sed "s/^psql:[^ ]* NOTICE:  /  /" | grep -v "^ *$"
 $P -d postgres -c "drop database $DB"

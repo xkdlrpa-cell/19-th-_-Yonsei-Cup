@@ -1,3 +1,4 @@
+import type { Correction } from "./corrections";
 // 연세배 단계 이름. 풀리그는 "1라운드"처럼 자유롭게 적고, 계산은 stageType·round를 본다.
 export type Stage = "조별리그" | "8강" | "4강" | "3위결정전" | "결승" | (string & {});
 // 계산용 경기 유형. group 조별 / knockout 토너먼트 / league 풀리그 / promotion 승강전·승강 PO
@@ -74,4 +75,6 @@ export interface Tournament {
   cards: Card[];
   // 승자승·추첨처럼 자동으로 못 가리는 경우 운영진이 순위를 고정한다. { "G": ["연희그라운드", "발유", ...] }
   manualOrder: Record<string, string[]>;
+  // 공개 정정 이력 (확정된 경기를 고친 것). 대회 설정에서 끄면 비어 있다
+  corrections?: Correction[];
 }

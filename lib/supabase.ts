@@ -1,3 +1,4 @@
+import { correctionFromRow } from "./corrections";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Card, Goal, Match, Tournament } from "./types";
 import { assembleTournament } from "./assemble";
@@ -70,9 +71,10 @@ export const MATCH_COLUMNS =
 export async function fetchTournamentFromSupabase(id: string, client?: SupabaseClient): Promise<Tournament> {
   const sb = client ?? createClient(URL!, KEY!, { auth: { persistSession: false } });
   const q = (table: string) => sb.from(table).select((table === "matches" ? MATCH_COLUMNS : "*") as "*").eq("tournament_id", id);
-  const [tr, teams, matches, goals, cards] = await Promise.all([
+  const [tr, teams, matches, goals, cards, corr] = await Promise.all([
     sb.from("tournaments").select("*").eq("id", id).single(),
     q("teams"), q("matches"), q("goals"), q("cards"),
+    sb.rpc("public_corrections", { t: id }),
   ]);
   for (const r of [tr, teams, matches, goals, cards]) if (r.error) throw new Error(`Supabase 조회 실패: ${r.error.message}`);
 
@@ -89,5 +91,7 @@ export async function fetchTournamentFromSupabase(id: string, client?: SupabaseC
     goals: goals.data!.map(goalFromRow),
     cards: cards.data!.map(cardFromRow),
     manualOrder,
+    // 정정 목록은 부가 정보: 함수가 아직 없거나 실패해도 기록 화면은 그대로 보여 준다
+    corrections: corr.error ? [] : (corr.data ?? []).map(correctionFromRow),
   });
 }
