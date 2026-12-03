@@ -18,10 +18,10 @@ export function validateMatch(m: Match, goalsByTeam?: { home: number; away: numb
   }
 
   if (m.homePk !== null) {
-    if (m.stage === "조별리그") errors.push("조별리그에는 승부차기가 없습니다.");
+    if (m.stageType === "group" || m.stageType === "league") errors.push(`${m.stageType === "group" ? "조별리그" : "리그 경기"}에는 승부차기가 없습니다.`);
     else if (m.homeScore !== m.awayScore) errors.push("승부차기는 정규·연장 스코어가 같을 때만 입력합니다.");
     else if (m.homePk === m.awayPk) errors.push("승부차기 스코어가 같으면 승자를 정할 수 없습니다.");
-  } else if (m.stage !== "조별리그" && m.homeScore !== null && m.homeScore === m.awayScore) {
+  } else if (m.stageType === "knockout" && m.homeScore !== null && m.homeScore === m.awayScore) {
     errors.push("토너먼트 경기가 무승부면 승부차기 스코어를 입력해야 합니다.");
   }
 
