@@ -2,6 +2,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
+import { SITE_DATA_TAG, SITE_REVALIDATE } from "./cache-config";
 import { createClient } from "@supabase/supabase-js";
 import { parseRules, type TournamentRules } from "./tournament-rules";
 import { parseBranding, type Branding } from "./branding";
@@ -55,10 +57,15 @@ function csvMetas(): TournamentMeta[] {
 export const getTournamentMeta = cache(async (slug: string): Promise<TournamentMeta | null> => {
   if (!SLUG_RE.test(slug)) return null;
   if (!supabaseConfigured()) return csvMetas().find((m) => m.slug === slug) ?? null;
+  return cachedMetaFromDb(slug);
+});
+
+// 대회 정보도 서버에 잠깐 보관한다 (lib/data.ts와 같은 태그·시간)
+const cachedMetaFromDb = unstable_cache(async (slug: string): Promise<TournamentMeta | null> => {
   const { data, error } = await anon().from("tournaments").select("*").eq("slug", slug).maybeSingle();
   if (error) throw new Error(`Supabase 조회 실패: ${error.message}`);
   return data ? metaFromRow(data) : null;
-});
+}, ["tournament-meta"], { tags: [SITE_DATA_TAG], revalidate: SITE_REVALIDATE });
 
 const order = (a: TournamentMeta, b: TournamentMeta) =>
   (b.startDate ?? "").localeCompare(a.startDate ?? "") || a.name.localeCompare(b.name, "ko");
@@ -66,7 +73,11 @@ const order = (a: TournamentMeta, b: TournamentMeta) =>
 // 플랫폼 홈의 대회 목록 (listed = true인 공개 대회만)
 export async function listTournaments(): Promise<TournamentMeta[]> {
   if (!supabaseConfigured()) return csvMetas().filter((m) => m.listed).sort(order);
+  return cachedListFromDb();
+}
+
+const cachedListFromDb = unstable_cache(async (): Promise<TournamentMeta[]> => {
   const { data, error } = await anon().from("tournaments").select("*").eq("listed", true);
   if (error) throw new Error(`Supabase 조회 실패: ${error.message}`);
   return data.map(metaFromRow).sort(order);
-}
+}, ["tournament-list"], { tags: [SITE_DATA_TAG], revalidate: SITE_REVALIDATE });
