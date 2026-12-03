@@ -41,16 +41,17 @@ describe("제19회 자동 순위 검증", () => {
 
   it("득점 기록 합계가 기록지 있는 경기의 스코어와 같다 (자책골 포함)", () => {
     const ids = new Set(t.goals.map((g) => g.matchId));
-    expect(ids.size).toBe(28);
+    expect(ids.size).toBe(38);
     const cov = goalCoverage(t.matches, t.goals);
-    expect(cov).toMatchObject({ complete: 28, total: 38 }); // 39경기 중 몰수 1경기는 분모 제외
+    expect(cov).toEqual({ complete: 38, total: 38, missing: [] }); // 39경기 중 몰수 1경기는 분모 제외 → 득점 기록 완성
     for (const id of ids) expect(cov.missing).not.toContain(id);
   });
 
-  it("조별 1차전 경고 4장이 페어플레이 점수에 반영돼도 순위는 그대로다", () => {
-    expect(t.matches.reduce((n, m) => n + m.homeYellow + m.awayYellow + m.homeRed + m.awayRed, 0)).toBe(24);
+  it("조별리그 카드 17장(경고 16·퇴장 1)이 페어플레이 점수에 반영돼도 순위는 그대로다", () => {
+    expect(t.matches.reduce((n, m) => n + m.homeYellow + m.awayYellow + m.homeRed + m.awayRed, 0)).toBe(37);
     const fp = Object.fromEntries(Object.values(standings).flat().filter((r) => r.fairPlay !== 0).map((r) => [r.team, r.fairPlay]));
-    expect(fp).toEqual({ "FC 세브란스": -1, "FC VERDE": -1, "발유": -1, "FC 포르자": -1 });
+    // 발유 -5 = 경고 2(-2) + 경고누적 퇴장 1(-3). 연희그라운드 -3 = 경고 3. 동률 팀이 없어 순위·8강 대진은 그대로다.
+    expect(fp).toEqual({ "FC 세브란스": -1, "FC VERDE": -2, "발유": -5, "FC 포르자": -1, "FC 드림포스": -2, "FC 리액션": -2, ULF: -1, "샤블스": -1, "연희그라운드": -3, "왓더퍽": -1 });
   });
 
   it("조당 팀 수가 달라도 계산된다 (H조 2팀)", () => {
