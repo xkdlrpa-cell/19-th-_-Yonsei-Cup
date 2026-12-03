@@ -21,6 +21,9 @@ export function matchFromRow(r: any): Match {
     date: r.match_date,
     time: r.match_time ? String(r.match_time).slice(0, 5) : null,
     stage: r.stage,
+    stageType: r.stage_type ?? (r.stage === "조별리그" ? "group" : "knockout"),
+    round: r.round ?? null,
+    venue: r.venue ?? null,
     division: r.division,
     group: r.group_name,
     home: r.home_team,
@@ -56,7 +59,7 @@ export const cardFromRow = (r: any): Card => ({
 
 // 공개로 읽을 수 있는 경기 열 (updated_by·edit_reason은 운영진 전용, 마이그레이션 20261201020000 참고)
 export const MATCH_COLUMNS =
-  "tournament_id,id,match_date,match_time,stage,division,group_name,home_team,away_team,home_score,away_score," +
+  "tournament_id,id,match_date,match_time,stage,stage_type,round,venue,division,group_name,home_team,away_team,home_score,away_score," +
   "home_pk,away_pk,forfeit,original_home_score,original_away_score,excluded,excluded_reason,zdp_team,zdp_number,zdp_name,source_url,note,updated_at";
 
 export async function fetchTournamentFromSupabase(id: string, client?: SupabaseClient): Promise<Tournament> {

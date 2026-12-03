@@ -46,7 +46,7 @@ export default async function TournamentLayout({ children, params }: Props) {
             </span>
           </Link>
         </div>
-        <Nav slug={meta.slug} />
+        <Nav slug={meta.slug} league={meta.rules.format === "league"} />
       </header>
       <main>{children}</main>
       <footer className="site-foot">

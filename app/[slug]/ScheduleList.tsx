@@ -1,5 +1,7 @@
 import MatchCard from "../MatchCard";
 import type { Tournament } from "@/lib/types";
+import type { TournamentRules } from "@/lib/tournament-rules";
+import { pomLabel } from "@/lib/league";
 
 // 'YYYY-MM-DD' 글자에서 바로 읽는다 (서버 시간대와 무관하게 같은 날짜)
 export const fmtDay = (d: string) => {
@@ -27,13 +29,32 @@ export function matchesByDate(t: Tournament) {
   return byDate;
 }
 
-export default function ScheduleList({ t }: { t: Tournament }) {
+// 풀리그: 라운드별로 묶고, 라운드 없는 경기(승강전 등)는 날짜·단계 이름으로 따로 뒤에 둔다
+function matchesByRound(t: Tournament) {
+  const groups = new Map<string, Tournament["matches"]>();
+  for (const m of [...t.matches].sort((a, b) => (a.date + (a.time ?? "99")).localeCompare(b.date + (b.time ?? "99")))) {
+    const k = m.stageType === "league" && m.round ? `R${String(m.round).padStart(3, "0")}` : `Z${m.date}${m.stage}`;
+    groups.set(k, [...(groups.get(k) ?? []), m]);
+  }
+  return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([k, ms]) => ({
+    key: k,
+    title: k.startsWith("R") ? `${Number(k.slice(1))}라운드` : ms[0].stage,
+    sub: `${fmtDay(ms[0].date)} · ${ms.length}경기`,
+    ms,
+  }));
+}
+
+export default function ScheduleList({ t, rules }: { t: Tournament; rules: TournamentRules }) {
+  const pom = pomLabel(rules);
+  const groups = rules.format === "league"
+    ? matchesByRound(t)
+    : [...matchesByDate(t)].map(([date, ms]) => ({ key: date, title: fmtDay(date), sub: `${ms.length}경기`, ms }));
   return (
     <>
-      {[...matchesByDate(t)].map(([date, ms]) => (
-        <section key={date} className="day">
-          <h3 className="day-head">{fmtDay(date)}<span>{ms.length}경기</span></h3>
-          <div className="grid">{ms.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(t, m.id)} />)}</div>
+      {groups.map((g) => (
+        <section key={g.key} className="day">
+          <h3 className="day-head">{g.title}<span>{g.sub}</span></h3>
+          <div className="grid">{g.ms.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(t, m.id)} pom={pom} />)}</div>
         </section>
       ))}
     </>

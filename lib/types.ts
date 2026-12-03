@@ -1,4 +1,7 @@
-export type Stage = "조별리그" | "8강" | "4강" | "3위결정전" | "결승";
+// 연세배 단계 이름. 풀리그는 "1라운드"처럼 자유롭게 적고, 계산은 stageType·round를 본다.
+export type Stage = "조별리그" | "8강" | "4강" | "3위결정전" | "결승" | (string & {});
+// 계산용 경기 유형. group 조별 / knockout 토너먼트 / league 풀리그 / promotion 승강전·승강 PO
+export type StageType = "group" | "knockout" | "league" | "promotion";
 export type Division = "1위부" | "2위부" | null;
 
 export interface Team {
@@ -11,7 +14,10 @@ export interface Match {
   id: string; // 경기번호 (GS1-1, QF1-1, SF2-1, T1, F1 ...)
   date: string; // YYYY-MM-DD
   time: string | null;
-  stage: Stage;
+  stage: Stage; // 화면에 보이는 단계 이름
+  stageType: StageType;
+  round: number | null; // 풀리그 라운드 번호. 조별·토너먼트는 null
+  venue: string | null;
   division: Division;
   group: string | null;
   home: string;

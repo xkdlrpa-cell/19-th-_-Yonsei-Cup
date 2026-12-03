@@ -10,9 +10,9 @@ export default async function SchedulePage(props: SlugParams) {
   return (
     <>
       <TestBanner meta={meta} />
-      <div className="page-head"><h1>일정·결과</h1>
+      <div className="page-head"><h1>{meta.rules.format === "league" ? "라운드별 결과" : "일정·결과"}</h1>
         <p>{played === t.matches.length ? `${played}경기 결과가 모두 나왔습니다.` : `전체 ${t.matches.length}경기 중 ${played}경기 결과가 나왔습니다.`} 경기 카드에 득점자가 함께 나옵니다.</p></div>
-      <ScheduleList t={t} />
+      <ScheduleList t={t} rules={meta.rules} />
     </>
   );
 }
