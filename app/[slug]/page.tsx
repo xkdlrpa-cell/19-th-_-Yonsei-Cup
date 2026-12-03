@@ -7,10 +7,19 @@ import MatchCard from "../MatchCard";
 import { computeGroupStandings } from "@/lib/standings";
 import { pomLabel, statsScope } from "@/lib/league";
 import { fmtDay, scorersOf } from "./ScheduleList";
+import CollectionHome from "./CollectionHome";
+import { getCollection } from "@/lib/collections";
+import { getTournamentMeta } from "@/lib/tournaments";
 
 export const revalidate = 60; // 미리 만들어 둔 화면을 바로 보여 준다. 운영진 저장 시 즉시, 그 밖엔 최대 60초마다 새로 만든다 (lib/cache-config.ts)
 
 export default async function HomePage(props: SlugParams) {
+  // 대회 묶음 주소면 묶음 첫 화면 (레이아웃이 묶음 머리·바닥을 씌운다)
+  const slug = (await props.params).slug;
+  if (!(await getTournamentMeta(slug))) {
+    const col = await getCollection(slug);
+    if (col) return <CollectionHome page={col} />;
+  }
   const { meta, t } = await loadTournamentPage(props);
   const league = meta.rules.format === "league";
   const pom = pomLabel(meta.rules);
@@ -34,6 +43,7 @@ export default async function HomePage(props: SlugParams) {
       <TestBanner meta={meta} />
       <section className="hero">
         <div className="eyebrow">{[meta.branding.organizerLabel && `${meta.branding.organizerLabel} 주최`, meta.venue].filter(Boolean).join(" · ")}</div>
+        {meta.branding.kicker && <div className="kicker">{meta.branding.kicker}</div>}
         <h1>{meta.name}</h1>
         <div className="hero-meta">
           <span>{period}</span>
@@ -49,7 +59,7 @@ export default async function HomePage(props: SlugParams) {
               {leagueRows[0] && <div className="champ-final">승점 {leagueRows[0].points} · {leagueRows[0].won}승 {leagueRows[0].drawn}무 {leagueRows[0].lost}패</div>}
               {leagueRows.length > 2 && (
                 <div className="champ-sub">
-                  <span className="ru"><em>2위</em>{leagueRows[1].team}</span>
+                  <span><em>2위</em>{leagueRows[1].team}</span>
                   <span><em>3위</em>{leagueRows[2].team}</span>
                 </div>
               )}

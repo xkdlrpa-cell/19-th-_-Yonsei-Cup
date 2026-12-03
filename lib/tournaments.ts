@@ -25,6 +25,9 @@ export interface TournamentMeta {
   listed: boolean;
   rules: TournamentRules;
   branding: Branding;
+  collectionId: string | null; // 대회 묶음(lib/collections.ts). 없으면 혼자 있는 대회
+  collectionOrder: number | null;
+  short: string | null; // 묶음 안에서 부르는 짧은 이름 ("S리그"). 없으면 series
 }
 
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
@@ -40,6 +43,9 @@ export function metaFromRow(r: any): TournamentMeta {
     listed: r.listed ?? true,
     rules: parseRules(r.rules),
     branding: parseBranding(r.branding, organizer),
+    collectionId: r.collection_id ?? r.collection ?? null,
+    collectionOrder: r.collection_order ?? r.collectionOrder ?? null,
+    short: r.series ?? null,
   };
 }
 

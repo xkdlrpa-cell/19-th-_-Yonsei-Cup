@@ -1,6 +1,7 @@
 import type { Match } from "@/lib/types";
 import { winnerOf } from "@/lib/standings";
 import { stageLabel } from "@/lib/league";
+import TeamName from "./TeamName";
 
 export default function MatchCard({ m, scorers = [], pom = "ZDP" }: { m: Match; scorers?: string[]; pom?: string }) {
   const w = winnerOf(m);
@@ -16,17 +17,17 @@ export default function MatchCard({ m, scorers = [], pom = "ZDP" }: { m: Match; 
         <span className="mid">{m.id}</span>
       </div>
       <div className="match">
-        <span className={`team home ${side(m.home)}`}>{m.home}</span>
+        <span className={`team home ${side(m.home)}`}><TeamName name={m.home} /></span>
         <span className={`score ${played ? "" : "pending"}`}>
           {played ? <>{m.homeScore}<i>:</i>{m.awayScore}</> : "VS"}
         </span>
-        <span className={`team away ${side(m.away)}`}>{m.away}</span>
+        <span className={`team away ${side(m.away)}`}><TeamName name={m.away} /></span>
       </div>
       {m.homePk !== null && <div className="pk">승부차기 {m.homePk} : {m.awayPk}</div>}
       {(scorers.length > 0 || m.zdp) && (
         <div className="extra">
-          {scorers.length > 0 && <div><em>득점</em>{scorers.join(", ")}</div>}
-          {m.zdp && <div><em>{pom}</em>{m.zdp.team} {m.zdp.number ? `${m.zdp.number}번 ` : ""}{m.zdp.name}</div>}
+          {scorers.length > 0 && <div className="scorers"><em>득점</em>{scorers.join(", ")}</div>}
+          {m.zdp && <div className="pom"><em>{pom}</em>{m.zdp.team} {m.zdp.number ? `${m.zdp.number}번 ` : ""}{m.zdp.name}</div>}
         </div>
       )}
       {m.forfeit && (

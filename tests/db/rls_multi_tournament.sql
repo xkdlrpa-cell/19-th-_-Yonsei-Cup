@@ -235,4 +235,32 @@ reset role;
 select rls_test.as_user('00000000-0000-0000-0000-00000000000c'); set role authenticated;
 select rls_test.ok('E(test 운영진): hid 선수 안 보임', (select count(*) from players where tournament_id = 'hid') = 0);
 reset role;
+
+-- 대회 묶음(collection): 비공개 묶음은 묶음 안 대회를 볼 수 있는 사람에게만
+insert into collections (id, slug, name) values ('grp', 'hidden-group', '비공개 묶음');
+update tournaments set collection_id = 'grp', collection_order = 1 where id = 'hid';
+select rls_test.as_user(null); set role anon;
+select rls_test.ok('익명: 비공개 묶음 안 보임', (select count(*) from collections where id = 'grp') = 0);
+reset role;
+select rls_test.as_user('00000000-0000-0000-0000-00000000000e'); set role authenticated;
+select rls_test.ok('V(묶음 안 대회 열람자): 묶음 보임', (select count(*) from collections where id = 'grp') = 1);
+reset role;
+select rls_test.as_user('00000000-0000-0000-0000-00000000000d'); set role authenticated;
+select rls_test.ok('U: 비공개 묶음 안 보임', (select count(*) from collections where id = 'grp') = 0);
+reset role;
+do $$ begin
+  begin insert into collections (id, slug, name) values ('x', 'yonsei-19', '겹침'); raise exception '실패: 대회 주소와 같은 묶음 주소';
+  exception when raise_exception then
+    if sqlerrm like '실패%' then raise; end if;
+    raise notice '통과: 대회와 같은 주소의 묶음 거절'; end;
+  begin update tournaments set slug = 'hidden-group' where id = 'hid'; raise exception '실패: 묶음 주소와 같은 대회 주소';
+  exception when raise_exception then
+    if sqlerrm like '실패%' then raise; end if;
+    raise notice '통과: 묶음과 같은 주소의 대회 거절'; end;
+end $$;
+update collections set is_public = true where id = 'grp';
+select rls_test.as_user(null); set role anon;
+select rls_test.ok('익명: 공개 묶음 보임', (select count(*) from collections where id = 'grp') = 1);
+select rls_test.ok('익명: 공개 묶음이어도 비공개 대회는 안 보임', (select count(*) from tournaments where id = 'hid') = 0);
+reset role;
 \echo 전부 통과

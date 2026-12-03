@@ -47,8 +47,8 @@ export function loadTournamentFromCsv(id = "19"): Tournament {
     forfeit: r["몰수"] === "Y",
     originalHomeScore: null,
     originalAwayScore: null,
-    excluded: false,
-    excludedReason: null,
+    excluded: r["제외"] === "Y", // 순위 계산 제외 (중도 이탈 팀 경기 등)
+    excludedReason: r["제외사유"] || null,
     homeYellow: 0, homeRed: 0, awayYellow: 0, awayRed: 0,
     zdp: r["ZDP_이름"] ? { team: r["ZDP_팀"], number: r["ZDP_배번"], name: r["ZDP_이름"] } : null,
     source: r["출처"] || null,

@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { computeGroupStandings } from "./standings";
 import { parseRules, describeTiebreakers, type TournamentRules } from "./tournament-rules";
-import type { Match, Team } from "./types";
+import type { Match, Team, Tournament } from "./types";
+import { statsScope } from "./league";
 
 // 리그 규칙(공식 순위표 캡션): 승점 → 득실차 → 다득점 → 승자승 → 다승 → 페어플레이 → 추첨.
 // 승자승 세부 방식이 확인되지 않아 다득점까지만 자동, 그 뒤는 운영진 지정.
@@ -128,6 +129,16 @@ describe("동률 처리 (가상 사례)", () => {
     const rows = table(teamsOf(["P", "Q", "R"]), ms);
     expect(order(rows)).toEqual(["Q", "P", "R"]);
     expect(rows.find((r) => r.team === "P")!.played).toBe(0);
+  });
+  it("중도 이탈 팀: 그 팀 경기를 모두 제외하면 순위표·기록에서 빠지고, 일정에는 남는다", () => {
+    const ms = [lm(1, "X", 2, 0, "P"), lm(2, "Q", 3, 0, "X", { forfeit: true }), lm(1, "P", 1, 1, "Q")].map((m) => (m.home === "X" || m.away === "X" ? { ...m, excluded: true } : m));
+    const teams = teamsOf(["P", "Q", "X"]);
+    expect(order(table(teams, ms))).toEqual(["P", "Q"]);
+    const t = { teams, matches: ms, goals: [{ matchId: ms[0].id, team: "X", player: "갑", goals: 2, number: null, minute: null, ownGoal: false, needsCheck: false, note: null }], cards: [], manualOrder: {} } as unknown as Tournament;
+    const s = statsScope(t, LEAGUE);
+    expect(s.teams.map((x) => x.name)).toEqual(["P", "Q"]);
+    expect(s.goals).toHaveLength(0);
+    expect(t.matches).toHaveLength(3);
   });
   it("순위표 설명 문장", () => {
     expect(describeTiebreakers(LEAGUE)).toBe("승점(승3·무1) → 골득실 → 다득점 → 승자승 → 승자승·다승·페어플레이·추첨(운영진 지정)");
