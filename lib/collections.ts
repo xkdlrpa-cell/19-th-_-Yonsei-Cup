@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { SITE_DATA_TAG, SITE_REVALIDATE } from "./cache-config";
 import { parseBranding, type Branding } from "./branding";
 import { supabaseConfigured } from "./supabase";
@@ -47,15 +47,25 @@ export const getCollection = cache(async (slug: string): Promise<CollectionPage 
   return cachedCollection(slug);
 });
 
-const cachedCollection = unstable_cache(async (slug: string): Promise<CollectionPage | null> => {
-  const db = anon();
+// DB에서 묶음 하나와 그 대회들을 읽는다. 어떤 접속(익명 / 로그인한 열람자)으로 읽을지는 부르는 쪽이 정한다.
+// 보이는 범위는 DB 권한(collection_visible·tournament_visible)이 정한다
+export async function queryCollection(db: SupabaseClient, slug: string): Promise<CollectionPage | null> {
   const { data, error } = await db.from("collections").select("*").eq("slug", slug).maybeSingle();
   if (error) throw new Error(`Supabase 조회 실패: ${error.message}`);
   if (!data) return null;
   const { data: ts, error: e2 } = await db.from("tournaments").select("*").eq("collection_id", data.id);
   if (e2) throw new Error(`Supabase 조회 실패: ${e2.message}`);
   return { collection: fromRow(data), members: ts.map(metaFromRow).sort(byOrder) };
-}, ["collection"], { tags: [SITE_DATA_TAG], revalidate: SITE_REVALIDATE });
+}
+
+export async function queryCollectionById(db: SupabaseClient, id: string): Promise<CollectionPage | null> {
+  const { data, error } = await db.from("collections").select("slug").eq("id", id).maybeSingle();
+  if (error) throw new Error(`Supabase 조회 실패: ${error.message}`);
+  return data ? queryCollection(db, data.slug) : null;
+}
+
+// 공개 화면용(익명 접속)만 서버에 보관한다. 비공개 묶음은 보관하지 않는다 (lib/access.ts)
+const cachedCollection = unstable_cache((slug: string) => queryCollection(anon(), slug), ["collection"], { tags: [SITE_DATA_TAG], revalidate: SITE_REVALIDATE });
 
 // 대회 화면 위 띠: 같은 묶음의 다른 대회로 가는 길
 export const getCollectionOf = cache(async (m: TournamentMeta): Promise<CollectionPage | null> => {
@@ -67,8 +77,4 @@ export const getCollectionOf = cache(async (m: TournamentMeta): Promise<Collecti
   return cachedCollectionById(m.collectionId);
 });
 
-const cachedCollectionById = unstable_cache(async (id: string): Promise<CollectionPage | null> => {
-  const { data, error } = await anon().from("collections").select("slug").eq("id", id).maybeSingle();
-  if (error) throw new Error(`Supabase 조회 실패: ${error.message}`);
-  return data ? cachedCollection(data.slug) : null;
-}, ["collection-by-id"], { tags: [SITE_DATA_TAG], revalidate: SITE_REVALIDATE });
+const cachedCollectionById = unstable_cache((id: string) => queryCollectionById(anon(), id), ["collection-by-id"], { tags: [SITE_DATA_TAG], revalidate: SITE_REVALIDATE });

@@ -8,17 +8,16 @@ import { computeGroupStandings } from "@/lib/standings";
 import { pomLabel, statsScope } from "@/lib/league";
 import { fmtDay, scorersOf } from "./ScheduleList";
 import CollectionHome from "./CollectionHome";
-import { getCollection } from "@/lib/collections";
-import { getTournamentMeta } from "@/lib/tournaments";
+import { resolveCollection, resolveTournament } from "@/lib/access";
 
-export const revalidate = 60; // 미리 만들어 둔 화면을 바로 보여 준다. 운영진 저장 시 즉시, 그 밖엔 최대 60초마다 새로 만든다 (lib/cache-config.ts)
+export const dynamic = "force-dynamic"; // 비공개 대회는 로그인 쿠키로 권한을 확인하므로 요청마다 그린다. 공개 대회 DB 결과는 서버 보관본(lib/data.ts)에서 바로 가져온다
 
 export default async function HomePage(props: SlugParams) {
   // 대회 묶음 주소면 묶음 첫 화면 (레이아웃이 묶음 머리·바닥을 씌운다)
   const slug = (await props.params).slug;
-  if (!(await getTournamentMeta(slug))) {
-    const col = await getCollection(slug);
-    if (col) return <CollectionHome page={col} />;
+  if (!(await resolveTournament(slug))) {
+    const col = await resolveCollection(slug);
+    if (col) return <CollectionHome page={col.page} privateIds={col.privateIds} />;
   }
   const { meta, t } = await loadTournamentPage(props);
   const league = meta.rules.format === "league";

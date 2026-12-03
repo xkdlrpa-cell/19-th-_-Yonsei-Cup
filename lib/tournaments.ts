@@ -4,7 +4,7 @@ import path from "node:path";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { SITE_DATA_TAG, SITE_REVALIDATE } from "./cache-config";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { parseRules, type TournamentRules } from "./tournament-rules";
 import { parseBranding, type Branding } from "./branding";
 import { supabaseConfigured } from "./supabase";
@@ -67,11 +67,14 @@ export const getTournamentMeta = cache(async (slug: string): Promise<TournamentM
 });
 
 // 대회 정보도 서버에 잠깐 보관한다 (lib/data.ts와 같은 태그·시간)
-const cachedMetaFromDb = unstable_cache(async (slug: string): Promise<TournamentMeta | null> => {
-  const { data, error } = await anon().from("tournaments").select("*").eq("slug", slug).maybeSingle();
+const cachedMetaFromDb = unstable_cache((slug: string) => queryMetaBySlug(anon(), slug), ["tournament-meta"], { tags: [SITE_DATA_TAG], revalidate: SITE_REVALIDATE });
+
+// 주소 이름으로 대회 정보를 읽는다. 익명 접속이면 공개 대회만, 로그인한 열람자·운영진 접속이면 권한 있는 비공개 대회까지 (DB 권한이 정함)
+export async function queryMetaBySlug(db: SupabaseClient, slug: string): Promise<TournamentMeta | null> {
+  const { data, error } = await db.from("tournaments").select("*").eq("slug", slug).maybeSingle();
   if (error) throw new Error(`Supabase 조회 실패: ${error.message}`);
   return data ? metaFromRow(data) : null;
-}, ["tournament-meta"], { tags: [SITE_DATA_TAG], revalidate: SITE_REVALIDATE });
+}
 
 const order = (a: TournamentMeta, b: TournamentMeta) =>
   (b.startDate ?? "").localeCompare(a.startDate ?? "") || a.name.localeCompare(b.name, "ko");
