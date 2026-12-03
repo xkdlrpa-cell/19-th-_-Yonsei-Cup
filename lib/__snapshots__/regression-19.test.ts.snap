@@ -2889,17 +2889,6 @@ exports[`연세배 19회 회귀 기준값 > 팀·선수 기록 1`] = `
     {
       "assists": 0,
       "goals": 0,
-      "number": "2",
-      "player": "(이름 미기재)",
-      "points": 0,
-      "red": 0,
-      "team": "FC연세 Y",
-      "yellow": 1,
-      "zdp": 0,
-    },
-    {
-      "assists": 0,
-      "goals": 0,
       "number": "18",
       "player": "배경훈",
       "points": 0,

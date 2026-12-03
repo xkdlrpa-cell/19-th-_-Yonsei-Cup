@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Nav from "../Nav";
-import { getTournamentMeta, type TournamentMeta } from "@/lib/tournaments";
+import { getTournamentMeta, listTournaments, type TournamentMeta } from "@/lib/tournaments";
 import { brandingStyle } from "@/lib/branding";
 import { PLATFORM } from "@/lib/platform";
 
-// 서버 함수를 DB(Supabase 서울)와 같은 서울 리전에서 돌린다. 미국 기본 리전이면 메뉴 이동마다 왕복이 길어진다.
-export const preferredRegion = "icn1";
+// 서버 함수 리전(서울 icn1)은 vercel.json의 regions로 정한다. Next 16에서 preferredRegion은 더 이상 쓰이지 않아 미국(iad1)에서 돌고 있었다.
+
+// 공개 대회 화면을 배포할 때 미리 만들어 둔다 (없는 주소는 처음 열 때 만들고 보관)
+export async function generateStaticParams() {
+  return (await listTournaments()).map((m) => ({ slug: m.slug }));
+}
 
 type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
 

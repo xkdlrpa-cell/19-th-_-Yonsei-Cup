@@ -1,7 +1,7 @@
 import TestBanner from "../../TestBanner";
 import { loadTournamentPage, type SlugParams } from "../context";
 
-export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
+export const revalidate = 60; // 미리 만들어 둔 화면을 바로 보여 준다. 운영진 저장 시 즉시, 그 밖엔 최대 60초마다 새로 만든다 (lib/cache-config.ts)
 import { bracketByDivision, expectedQuarterFinals } from "@/lib/bracket";
 import { computeGroupStandings, winnerOf } from "@/lib/standings";
 import type { Match } from "@/lib/types";
@@ -41,8 +41,8 @@ export default async function BracketPage(props: SlugParams) {
                   const w = winnerOf(m);
                   return (
                     <div className={`card bm ${r.name === "결승" ? "final" : ""}`} key={m.id}>
-                      <div className={w ? (w === m.home ? "win" : "lose") : ""}><span>{m.home}</span><span className="s">{m.homeScore ?? "-"}{m.homePk !== null && <small className="pk">PK {m.homePk}</small>}</span></div>
-                      <div className={w ? (w === m.away ? "win" : "lose") : ""}><span>{m.away}</span><span className="s">{m.awayScore ?? "-"}{m.awayPk !== null && <small className="pk">PK {m.awayPk}</small>}</span></div>
+                      <div className={w ? (w === m.home ? "win" : "lose") : ""}><span>{m.home}</span><span className="s">{m.homeScore ?? "-"}{m.homePk !== null && <small className="pk">PSO {m.homePk}</small>}</span></div>
+                      <div className={w ? (w === m.away ? "win" : "lose") : ""}><span>{m.away}</span><span className="s">{m.awayScore ?? "-"}{m.awayPk !== null && <small className="pk">PSO {m.awayPk}</small>}</span></div>
                       <div className="bm-meta">{m.id} · {Number(m.date.slice(5, 7))}/{Number(m.date.slice(8))} {m.time}</div>
                     </div>
                   );
@@ -69,7 +69,7 @@ function Flow({ rounds }: { rounds: Round[] }) {
     <ol className="flow">
       <li className="early"><em>8강</em>{get("8강").length * 2}팀</li>
       <li className="early"><em>4강</em>{sf.length ? sf.join(" · ") : "미정"}</li>
-      <li><em>결승</em>{fin ? <>{fin.home} <b>{fin.homeScore ?? "-"}:{fin.awayScore ?? "-"}</b>{fin.homePk !== null && ` (PK ${fin.homePk}:${fin.awayPk})`} {fin.away}</> : "미정"}</li>
+      <li><em>결승</em>{fin ? <>{fin.home} <b>{fin.homeScore ?? "-"}:{fin.awayScore ?? "-"}</b>{fin.homePk !== null && ` (PSO ${fin.homePk}:${fin.awayPk})`} {fin.away}</> : "미정"}</li>
       <li className="champ-step"><em>우승</em>{champ ?? "미정"}</li>
     </ol>
   );

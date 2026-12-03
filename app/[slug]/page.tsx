@@ -6,37 +6,14 @@ import { computeScorers, goalCoverage } from "@/lib/scorers";
 import MatchCard from "../MatchCard";
 import { computeGroupStandings } from "@/lib/standings";
 import { pomLabel, statsScope } from "@/lib/league";
+import { fmtDay, scorersOf } from "./ScheduleList";
 
-export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
-
-// 'YYYY-MM-DD' 글자에서 바로 읽는다 (서버 시간대와 무관하게 같은 날짜)
-const fmt = (d: string) => {
-  const [y, mo, da] = d.split("-").map(Number);
-  return `${mo}/${da} (${"일월화수목금토"[new Date(Date.UTC(y, mo - 1, da)).getUTCDay()]})`;
-};
+export const revalidate = 60; // 미리 만들어 둔 화면을 바로 보여 준다. 운영진 저장 시 즉시, 그 밖엔 최대 60초마다 새로 만든다 (lib/cache-config.ts)
 
 export default async function HomePage(props: SlugParams) {
   const { meta, t } = await loadTournamentPage(props);
-  const scorersOf = (id: string) => {
-    const c = new Map<string, number>();
-    let own = 0;
-    for (const g of t.goals.filter((g) => g.matchId === id)) {
-      if (g.ownGoal) own += g.goals; // 자책골은 선수 이름 대신 개수만 (스코어와 득점자 수를 맞추려고)
-      else c.set(g.player, (c.get(g.player) ?? 0) + g.goals);
-    }
-    return [...[...c].map(([p, n]) => (n > 1 ? `${p} ${n}` : p)), ...(own ? [`자책골 ${own}`] : [])];
-  };
   const league = meta.rules.format === "league";
   const pom = pomLabel(meta.rules);
-  // 일정 묶음: 연세배형은 날짜별, 풀리그는 라운드별(승강전은 단계 이름으로 따로)
-  const byDate = new Map<string, typeof t.matches>();
-  for (const m of [...t.matches].sort((a, b) => (a.date + (a.time ?? "99")).localeCompare(b.date + (b.time ?? "99")))) {
-    const k = league ? (m.stageType === "league" && m.round ? `R${String(m.round).padStart(3, "0")}` : `Z${m.date}${m.stage}`) : m.date;
-    byDate.set(k, [...(byDate.get(k) ?? []), m]);
-  }
-  const groupTitle = (k: string, ms: typeof t.matches) =>
-    !league ? fmt(k) : k.startsWith("R") ? `${Number(k.slice(1))}라운드` : ms[0].stage;
-  const groupSub = (k: string, ms: typeof t.matches) => (league ? `${fmt(ms[0].date)} · ${ms.length}경기` : `${ms.length}경기`);
   const scoped = statsScope(t, meta.rules);
   const leagueRows = league ? Object.values(computeGroupStandings(scoped.teams, scoped.matches, t.manualOrder, meta.rules))[0] ?? [] : [];
   const leagueDone = league && scoped.matches.length > 0 && scoped.matches.every((m) => m.homeScore !== null);
@@ -50,7 +27,7 @@ export default async function HomePage(props: SlugParams) {
 
   const finished = upcoming.length === 0 && played > 0;
   const dates = t.matches.map((m) => m.date).sort();
-  const period = dates.length ? `${fmt(dates[0])} – ${fmt(dates[dates.length - 1])}` : "";
+  const period = dates.length ? `${fmtDay(dates[0])} – ${fmtDay(dates[dates.length - 1])}` : "";
 
   return (
     <>
@@ -86,7 +63,7 @@ export default async function HomePage(props: SlugParams) {
               <div className="champ-name">{p.champion ?? "진행 중"}</div>
               {p.final && p.champion && (
                 <div className="champ-final">
-                  결승 {p.final.home} <b>{p.final.homeScore}:{p.final.awayScore}</b>{p.final.homePk !== null && ` (PK ${p.final.homePk}:${p.final.awayPk})`} {p.final.away}
+                  결승 {p.final.home} <b>{p.final.homeScore}:{p.final.awayScore}</b>{p.final.homePk !== null && ` (PSO ${p.final.homePk}:${p.final.awayPk})`} {p.final.away}
                 </div>
               )}
               {p.runnerUp && (
@@ -104,7 +81,7 @@ export default async function HomePage(props: SlugParams) {
       <div className="dash">
         <section>
           <div className="sec-head"><h2>최근 경기</h2></div>
-          {recent.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(m.id)} pom={pom} />)}
+          {recent.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(t, m.id)} pom={pom} />)}
         </section>
         <section>
           <div className="sec-head"><h2>다음 경기</h2></div>
@@ -122,20 +99,13 @@ export default async function HomePage(props: SlugParams) {
             )}
           </div>
           <div className="quick">
+            <Link href={`/${meta.slug}/schedule`}>{league ? "라운드별 결과" : "전체 일정·결과"}<span>→</span></Link>
             <Link href={`/${meta.slug}/standings`}>{league ? "리그 순위" : "조별 순위"}<span>→</span></Link>
             {!league && <Link href={`/${meta.slug}/bracket`}>대진표<span>→</span></Link>}
             <Link href={`/${meta.slug}/records`}>팀·선수 기록<span>→</span></Link>
           </div>
         </section>
       </div>
-
-      <div className="sec-head" id="schedule"><h2>{league ? "라운드별 결과" : "전체 일정·결과"}</h2></div>
-      {[...byDate].sort(([a], [b]) => (league ? a.localeCompare(b) : 0)).map(([date, ms]) => (
-        <section key={date} className="day">
-          <h3 className="day-head">{groupTitle(date, ms)}<span>{groupSub(date, ms)}</span></h3>
-          <div className="grid">{ms.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(m.id)} pom={pom} />)}</div>
-        </section>
-      ))}
     </>
   );
 }
