@@ -934,7 +934,10 @@ abbr[title] { text-decoration: none; cursor: help; }
   .lh-copy h1 { font-size: 32px; letter-spacing: -0.03em; }
   .lh-copy p { font-size: 16px; }
   .lh-cta .lh-btn { flex: 1; justify-content: center; padding: 0 12px; }
-  .lh-phone { width: 36%; border-width: 5px; border-radius: 20px; }
+  .lh-pc { display: none; }
+  .lh-phone { position: static; display: block; width: 62%; margin: 0 auto; border-width: 5px; border-radius: 22px; }
+  .lh-shot { padding-bottom: 0; }
+  .lh-shot figcaption { max-width: none; text-align: center; }
   .lh-stats dl { gap: 32px; }
   .lh-stats dd { font-size: 34px; }
 }

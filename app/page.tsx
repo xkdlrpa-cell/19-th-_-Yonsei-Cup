@@ -82,8 +82,8 @@ export default async function Landing() {
         <div className="ld-in lh-in">
           <div className="lh-copy">
             <div className="lh-eyebrow">아마추어 축구대회 기록 플랫폼</div>
-            <h1>경기 결과를 한 번 입력하면, 순위와 대진까지 자동으로.</h1>
-            <p>운영진이 스코어와 득점자를 넣으면 대회 규정대로 순위표·대진표·개인 기록이 바로 바뀝니다. 참가자는 링크 하나로 확인합니다.</p>
+            <h1>경기 결과를 입력하면, 순위와 선수 기록까지 자동으로.</h1>
+            <p>운영진이 스코어와 득점자를 기록하면 대회 규정에 따라 순위표와 개인 기록이 바뀝니다. 조별리그 뒤 토너먼트로 이어지는 대회는 진출 팀도 대진표에 자동으로 들어갑니다. 참가자는 링크 하나로 확인합니다.</p>
             <div className="lh-cta">
               <Link href={feat ? `/${feat.meta.slug}` : "/tournaments"} className="lh-btn primary">실제 대회 보기</Link>
               <a href="#features" className="lh-btn">운영 기능 살펴보기</a>
@@ -97,7 +97,7 @@ export default async function Landing() {
               <Link href={`/${feat.meta.slug}/standings`} className="lh-phone" aria-label={`${feat.meta.name} 조별 순위 화면 보기`}>
                 <img src="/landing/standings-mo.webp" width={600} height={1128} alt={`${feat.meta.name} 모바일 조별 순위 화면`} />
               </Link>
-              <figcaption>실제 화면 · {feat.meta.name} 기록·조별 순위</figcaption>
+              <figcaption>실제 화면 · {feat.meta.name} (대회 종료 후 화면)</figcaption>
             </figure>
           )}
         </div>
@@ -112,7 +112,7 @@ export default async function Landing() {
               <div><dt>골</dt><dd>{featGoals}</dd></div>
             </dl>
             <Link href={`/${feat.meta.slug}`} className="lh-stats-note">
-              {feat.meta.startDate?.slice(0, 4)} {feat.meta.name} 운영 기록 · 골은 몰수·승부차기 제외 실제 득점 <em>대회 화면 보기 →</em>
+              {feat.meta.startDate?.slice(0, 4)} {feat.meta.name} 기준 · 대회 종료 후 기록 구축 · 골은 경기 스코어 합(몰수·승부차기 제외) <em>대회 화면 보기 →</em>
             </Link>
           </div>
         </section>
