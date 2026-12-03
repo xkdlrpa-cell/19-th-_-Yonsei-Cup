@@ -4,30 +4,14 @@ import { loadTournamentPage, type SlugParams } from "./context";
 import { podium, recentMatches, upcomingMatches } from "@/lib/summary";
 import { computeScorers, goalCoverage } from "@/lib/scorers";
 import MatchCard from "../MatchCard";
+import { fmtDay, matchesByDate, scorersOf } from "./ScheduleList";
 
-export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
+export const revalidate = 60; // 미리 만들어 둔 화면을 바로 보여 준다. 운영진 저장 시 즉시, 그 밖엔 최대 60초마다 새로 만든다 (lib/cache-config.ts)
 
-// 'YYYY-MM-DD' 글자에서 바로 읽는다 (서버 시간대와 무관하게 같은 날짜)
-const fmt = (d: string) => {
-  const [y, mo, da] = d.split("-").map(Number);
-  return `${mo}/${da} (${"일월화수목금토"[new Date(Date.UTC(y, mo - 1, da)).getUTCDay()]})`;
-};
 
 export default async function HomePage(props: SlugParams) {
   const { meta, t } = await loadTournamentPage(props);
-  const scorersOf = (id: string) => {
-    const c = new Map<string, number>();
-    let own = 0;
-    for (const g of t.goals.filter((g) => g.matchId === id)) {
-      if (g.ownGoal) own += g.goals; // 자책골은 선수 이름 대신 개수만 (스코어와 득점자 수를 맞추려고)
-      else c.set(g.player, (c.get(g.player) ?? 0) + g.goals);
-    }
-    return [...[...c].map(([p, n]) => (n > 1 ? `${p} ${n}` : p)), ...(own ? [`자책골 ${own}`] : [])];
-  };
-  const byDate = new Map<string, typeof t.matches>();
-  for (const m of [...t.matches].sort((a, b) => (a.date + (a.time ?? "99")).localeCompare(b.date + (b.time ?? "99")))) {
-    byDate.set(m.date, [...(byDate.get(m.date) ?? []), m]);
-  }
+  const byDate = matchesByDate(t);
   const podiums = podium(t.matches);
   const recent = recentMatches(t.matches);
   const upcoming = upcomingMatches(t.matches);
@@ -38,7 +22,7 @@ export default async function HomePage(props: SlugParams) {
 
   const finished = upcoming.length === 0 && played > 0;
   const dates = [...byDate.keys()];
-  const period = dates.length ? `${fmt(dates[0])} – ${fmt(dates[dates.length - 1])}` : "";
+  const period = dates.length ? `${fmtDay(dates[0])} – ${fmtDay(dates[dates.length - 1])}` : "";
 
   return (
     <>
@@ -76,7 +60,7 @@ export default async function HomePage(props: SlugParams) {
       <div className="dash">
         <section>
           <div className="sec-head"><h2>최근 경기</h2></div>
-          {recent.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(m.id)} />)}
+          {recent.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(t, m.id)} />)}
         </section>
         <section>
           <div className="sec-head"><h2>다음 경기</h2></div>
@@ -94,20 +78,13 @@ export default async function HomePage(props: SlugParams) {
             )}
           </div>
           <div className="quick">
+            <Link href={`/${meta.slug}/schedule`}>전체 일정·결과<span>→</span></Link>
             <Link href={`/${meta.slug}/standings`}>조별 순위<span>→</span></Link>
             <Link href={`/${meta.slug}/bracket`}>대진표<span>→</span></Link>
             <Link href={`/${meta.slug}/records`}>팀·선수 기록<span>→</span></Link>
           </div>
         </section>
       </div>
-
-      <div className="sec-head" id="schedule"><h2>전체 일정·결과</h2></div>
-      {[...byDate].map(([date, ms]) => (
-        <section key={date} className="day">
-          <h3 className="day-head">{fmt(date)}<span>{ms.length}경기</span></h3>
-          <div className="grid">{ms.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(m.id)} />)}</div>
-        </section>
-      ))}
     </>
   );
 }

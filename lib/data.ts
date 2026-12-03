@@ -3,14 +3,22 @@ import path from "node:path";
 import { parseCsv } from "./csv";
 import { fetchTournamentFromSupabase, supabaseConfigured } from "./supabase";
 import { assembleTournament } from "./assemble";
+import { unstable_cache } from "next/cache";
+import { SITE_DATA_TAG, SITE_REVALIDATE } from "./cache-config";
 import type { Card, Goal, Match, Stage, Team, Tournament } from "./types";
 
 // 데이터 출처만 다르고, 화면·계산은 같은 Tournament 구조를 쓴다.
 // Supabase 환경변수가 있으면 DB, 없으면 저장소 CSV(data/<회차>)를 읽는다.
 // 어떤 대회인지는 주소(/yonsei-19)로 정하고, lib/tournaments.ts가 주소 이름을 DB 키(id)로 바꿔 준다.
 export async function getTournament(id: string): Promise<Tournament> {
-  return supabaseConfigured() ? fetchTournamentFromSupabase(id) : loadTournamentFromCsv(id);
+  return supabaseConfigured() ? cachedSupabaseTournament(id) : loadTournamentFromCsv(id);
 }
+
+// DB 결과를 서버에 잠깐 보관해 메뉴를 옮길 때마다 DB를 다시 읽지 않는다.
+// 운영진이 저장하면 /api/revalidate가 SITE_DATA_TAG를 비워 바로 새로 읽고, SQL Editor로 직접 고친 건 최대 60초 뒤 반영된다.
+const cachedSupabaseTournament = unstable_cache((id: string) => fetchTournamentFromSupabase(id), ["tournament-data"], {
+  tags: [SITE_DATA_TAG], revalidate: SITE_REVALIDATE,
+});
 
 const num = (s: string | undefined) => (s === undefined || s === "" ? null : Number(s));
 

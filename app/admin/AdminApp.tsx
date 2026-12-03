@@ -95,6 +95,14 @@ function Editor({ sb, tournaments, initial }: { sb: SupabaseClient; tournaments:
     setMatches(data.map((r: any) => matchFromRow({ ...r, updated_by: by.get(r.id) ?? null })).sort((a, b) => (a.date + (a.time ?? "")).localeCompare(b.date + (b.time ?? ""))));
   }, [sb, TOURNAMENT]);
   useEffect(() => { load(); }, [load]);
+  // 저장한 뒤: 이 화면 목록을 다시 읽고, 공개 화면 캐시도 비운다 (실패해도 최대 60초 뒤엔 반영된다)
+  const afterSave = useCallback(() => {
+    load();
+    sb.auth.getSession().then(({ data }) => {
+      const token = data.session?.access_token;
+      if (token) fetch("/api/revalidate", { method: "POST", headers: { authorization: `Bearer ${token}` } }).catch(() => {});
+    });
+  }, [load, sb]);
 
   const current = matches.find((m) => m.id === selected) ?? null;
   const tournamentSelect = (
@@ -116,7 +124,7 @@ function Editor({ sb, tournaments, initial }: { sb: SupabaseClient; tournaments:
       <div>
         {tabs}
         <div style={{ maxWidth: 320 }}>{tournamentSelect}</div>
-        <SheetImport key={TOURNAMENT} sb={sb} tournament={TOURNAMENT} matches={matches} onDone={load} />
+        <SheetImport key={TOURNAMENT} sb={sb} tournament={TOURNAMENT} matches={matches} onDone={afterSave} />
       </div>
     );
   }
@@ -135,7 +143,7 @@ function Editor({ sb, tournaments, initial }: { sb: SupabaseClient; tournaments:
           </button>
         ))}
       </div>
-      <div>{current && <button className="ghost back" onClick={() => setSelected(null)}>← 경기 목록</button>}{current ? <MatchForm key={TOURNAMENT + current.id} sb={sb} tournament={TOURNAMENT} match={current} onSaved={load} /> : <p className="muted">왼쪽에서 경기를 고르세요.</p>}</div>
+      <div>{current && <button className="ghost back" onClick={() => setSelected(null)}>← 경기 목록</button>}{current ? <MatchForm key={TOURNAMENT + current.id} sb={sb} tournament={TOURNAMENT} match={current} onSaved={afterSave} /> : <p className="muted">왼쪽에서 경기를 고르세요.</p>}</div>
     </div>
     </>
   );

@@ -1,7 +1,7 @@
 import TestBanner from "../../TestBanner";
 import { loadTournamentPage, type SlugParams } from "../context";
 
-export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
+export const revalidate = 60; // 미리 만들어 둔 화면을 바로 보여 준다. 운영진 저장 시 즉시, 그 밖엔 최대 60초마다 새로 만든다 (lib/cache-config.ts)
 import { computeGroupStandings } from "@/lib/standings";
 import { formOf } from "@/lib/summary";
 import { describeTiebreakers } from "@/lib/tournament-rules";

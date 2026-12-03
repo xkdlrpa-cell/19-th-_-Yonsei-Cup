@@ -8,7 +8,7 @@ import {
   type PlayerCat, type TeamSort,
 } from "@/lib/records";
 
-export const dynamic = "force-dynamic"; // 운영진이 고친 결과가 바로 보이도록 매 요청마다 읽는다
+export const dynamic = "force-dynamic"; // 탭·항목을 주소(?tab=)로 고르므로 요청마다 그린다. DB 결과는 서버 캐시(lib/data.ts)에서 바로 가져온다
 
 type Props = SlugParams & { searchParams: Promise<{ tab?: string; sort?: string; cat?: string }> };
 
