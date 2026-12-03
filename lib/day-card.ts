@@ -11,7 +11,8 @@ export interface CardBlock {
   mom: string | null;
 }
 
-const fmtMin = (m: string | null) => (!m ? "" : /^\d{1,2}:\d{2}$/.test(m) ? `${m} ` : `${m}' `);
+// 숫자만 적힌 분("25", "45+2")에만 ' 를 붙인다. 시각("18:54")·"전반 20'" 같은 표기는 그대로
+const fmtMin = (m: string | null) => (!m ? "" : /^\d+(\s*\+\s*\d+)?$/.test(m.trim()) ? `${m.trim()}' ` : `${m.trim()} `);
 const line = (g: Goal) => `${fmtMin(g.minute)}${g.shirtNumber ? `${g.shirtNumber} ` : ""}${g.player}${g.goals > 1 ? ` ×${g.goals}` : ""}${g.ownGoal ? " (자책)" : ""}`;
 
 export function cardBlocks(matches: Match[], goals: Goal[]): CardBlock[] {
@@ -47,5 +48,21 @@ export function paginate(blocks: CardBlock[], capacity = CARD.body, gap = 20): C
     cur.push(b);
   }
   if (cur.length) pages.push(cur);
-  return pages;
+  return balance(pages, capacity, gap);
+}
+
+// 마지막 장만 텅 비지 않게, 같은 장 수 안에서 경기 수를 고르게 나눈다(넘치면 원래대로)
+function balance(pages: CardBlock[][], capacity: number, gap: number): CardBlock[][] {
+  if (pages.length < 2) return pages;
+  const all = pages.flat();
+  const k = pages.length;
+  const out: CardBlock[][] = [];
+  let i = 0;
+  for (let p = 0; p < k; p++) {
+    const size = Math.ceil((all.length - i) / (k - p));
+    out.push(all.slice(i, i + size));
+    i += size;
+  }
+  const fits = out.every((pg) => pg.reduce((s, b) => s + blockHeight(b), 0) + (pg.length - 1) * gap <= capacity);
+  return fits ? out : pages;
 }

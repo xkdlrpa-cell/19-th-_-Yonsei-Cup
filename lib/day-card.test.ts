@@ -33,4 +33,11 @@ describe("경기일 결과 카드", () => {
     const [short, long] = cardBlocks([match({ home: "가나대 FC ABC" }), match({ id: "R1-2", home: "가나다라마 FC ABCDEFG" })], []);
     expect(blockHeight(long) - blockHeight(short)).toBe(44);
   });
+  it("마지막 장만 비지 않게 고르게 나눔, 따옴표 겹치지 않음", () => {
+    const blocks = cardBlocks(Array.from({ length: 4 }, (_, i) => match({ id: `R1-${i + 1}` })), Array.from({ length: 3 }, (_, i) => g({ matchId: `R1-${i + 1}`, minute: "전반 20'" })));
+    const sizes = paginate(blocks, 700).map((p) => p.length);
+    expect(sizes).toEqual([2, 2]);
+    expect(blocks[0].home[0]).toBe("전반 20' 가");
+    expect(cardBlocks([match()], [g({ minute: "45+2" })])[0].home[0]).toBe("45+2' 가");
+  });
 });

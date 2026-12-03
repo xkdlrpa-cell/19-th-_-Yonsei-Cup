@@ -3,7 +3,8 @@
 import type { Goal, Match } from "./types";
 import { minuteKey } from "./match-input";
 
-const fmtMin = (m: string | null) => (!m ? "" : /^\d{1,2}:\d{2}$/.test(m) ? ` ${m}` : ` ${m}'`);
+// 숫자만 적힌 분("25", "45+2")에만 ' 를 붙인다. 시각("18:54")·"전반 20'" 같은 표기는 그대로
+const fmtMin = (m: string | null) => (!m ? "" : /^\d+(\s*\+\s*\d+)?$/.test(m.trim()) ? ` ${m.trim()}'` : ` ${m.trim()}`);
 
 function scorerLine(g: Goal, opponent: string): string {
   const who = `${g.shirtNumber ? `${g.shirtNumber} ` : ""}${g.player}`;
