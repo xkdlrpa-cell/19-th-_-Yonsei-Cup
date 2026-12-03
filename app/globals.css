@@ -237,9 +237,10 @@ tr.out td { color: var(--muted); }
 /* 모바일 순위표: 순위·팀·득실·승점·결과만 열로, 나머지는 팀명 아래 보조 줄 */
 td.team .sub { display: none; }
 @media (max-width: 560px) {
-  .grid.wide th.d, .grid.wide td.d { display: none; }
-  .grid.wide td.team { font-size: 15px; font-weight: 700; }
-  .grid.wide td.team .sub { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .grid.wide th.d, .grid.wide td.d, .group.league th.d, .group.league td.d { display: none; }
+  .grid.wide td.team, .group.league td.team { font-size: 15px; font-weight: 700; }
+  .group.league th, .group.league td { padding: 10px 6px; }
+  .grid.wide td.team .sub, .group.league td.team .sub { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 2px; }
   .grid.wide td.pts { font-size: 16px; }
   .grid.wide th, .grid.wide td { padding: 10px 6px; font-size: 14px; }
   .form span { width: 20px; height: 20px; font-size: 11px; }
@@ -473,12 +474,13 @@ abbr[title] { text-decoration: none; cursor: help; }
 .theme-matchday .group.league tr.top3 td { background: var(--rk-bronze); }
 .theme-matchday .group.league td.team { font-weight: 800; font-size: 15px; }
 .theme-matchday .group.league td.team .sub { color: rgba(15,23,42,.6); }
+@media (max-width: 560px) { .theme-matchday .group.league td.team .sub { font-size: 11px; } .theme-matchday .group.league td.team { font-size: 14px; } }
 .theme-matchday .group.league td.rk { font-family: var(--display); font-size: 17px; font-weight: 900; }
 .theme-matchday .group.league td.pts { color: var(--pts); font-family: var(--display); font-size: 18px; font-weight: 900; }
 .theme-matchday .group.league tr.q1 td:first-child, .theme-matchday .group.league tr.q2 td:first-child { box-shadow: none; }
 
 .theme-matchday .quick a { background: var(--ink); }
-.theme-matchday .quick a span { color: var(--navy); filter: brightness(1.6); }
+.theme-matchday .quick a span { color: #fff; opacity: .6; }
 .theme-matchday .scorer-goals { color: var(--navy); font-family: var(--display); }
 @media (prefers-color-scheme: dark) {
   .theme-matchday { --bg: #0d0d10; --card: #17171b; --line: #2a2a30; color: #e7ecf5; }

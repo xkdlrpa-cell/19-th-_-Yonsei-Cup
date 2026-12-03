@@ -59,7 +59,7 @@ export default async function HomePage(props: SlugParams) {
               {leagueRows[0] && <div className="champ-final">승점 {leagueRows[0].points} · {leagueRows[0].won}승 {leagueRows[0].drawn}무 {leagueRows[0].lost}패</div>}
               {leagueRows.length > 2 && (
                 <div className="champ-sub">
-                  <span className="ru"><em>2위</em>{leagueRows[1].team}</span>
+                  <span><em>2위</em>{leagueRows[1].team}</span>
                   <span><em>3위</em>{leagueRows[2].team}</span>
                 </div>
               )}

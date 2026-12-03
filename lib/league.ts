@@ -5,7 +5,8 @@ import type { TournamentRules } from "./tournament-rules";
 // 일정·결과 화면은 전체 경기를 그대로 보여 준다. 연세배형 대회는 그대로 돌려준다.
 export function statsScope(t: Tournament, rules: TournamentRules): Tournament {
   if (rules.format !== "league") return t;
-  const matches = t.matches.filter((m) => m.stageType === "league");
+  // 순위에서 제외한 경기(중도 이탈 팀 경기 등)는 개인·팀 기록에서도 뺀다. 일정·결과 화면에는 그대로 보인다
+  const matches = t.matches.filter((m) => m.stageType === "league" && !m.excluded);
   const ids = new Set(matches.map((m) => m.id));
   const names = new Set(matches.flatMap((m) => [m.home, m.away]));
   return {

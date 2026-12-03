@@ -34,8 +34,8 @@ export function computeGroupStandings(
 ): Record<string, StandingRow[]> {
   const type = countedType(rules);
   const counted = matches.filter((m) => m.stageType === type && isPlayed(m) && !m.excluded);
-  // 풀리그: 리그 경기에 나온 팀만 (승강전 상대 같은 다른 리그 팀은 뺀다)
-  const inLeague = type === "league" ? new Set(matches.filter((m) => m.stageType === "league").flatMap((m) => [m.home, m.away])) : null;
+  // 풀리그: 순위에 드는 리그 경기에 나온 팀만 (승강전 상대 같은 다른 리그 팀, 중도 이탈로 경기가 모두 제외된 팀은 뺀다)
+  const inLeague = type === "league" ? new Set(matches.filter((m) => m.stageType === "league" && !m.excluded).flatMap((m) => [m.home, m.away])) : null;
   const rows = new Map<string, StandingRow>();
   for (const t of teams.filter((t) => !inLeague || inLeague.has(t.name))) {
     rows.set(t.name, {
