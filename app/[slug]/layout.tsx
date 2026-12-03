@@ -45,10 +45,11 @@ export default async function TournamentLayout({ children, params }: Props) {
   const b = meta.branding;
   const family = await getCollectionOf(meta);
   return (
-    <div className={`tournament${b.style === "matchday" ? " theme-matchday" : ""}`} style={brandingStyle(b)}>
+    <div className={`tournament${b.style === "matchday" ? " theme-matchday" : " theme-dark"}`} style={brandingStyle(b)}>
       {/* matchday 톤의 영문 제목용 넓은 굵은 글꼴. 이 톤의 대회에서만 받는다 */}
       {b.style === "matchday" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112..125,700..900&display=swap" />}
       <header className="site-head">
+        <PlatformBar />
         {family && (
           <nav className="family" aria-label={`${family.collection.name} 리그`}>
             <Link href={`/${family.collection.slug}`} className="family-home">{family.collection.name}</Link>
@@ -96,6 +97,7 @@ function CollectionChrome({ page, children }: { page: CollectionPage; children: 
     <div className={`tournament collection${b.style === "matchday" ? " theme-matchday" : ""}`} style={brandingStyle(b)}>
       {b.style === "matchday" && <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112..125,700..900&display=swap" />}
       <header className="site-head">
+        <PlatformBar />
         <div className="bar">
           <Link href={`/${c.slug}`} className="brand" aria-label={`${c.name} 홈`}>
             <span className="mark text-mark" aria-hidden>{c.name.replace(/^\d{4}\s*/, "").slice(0, 1)}</span>
@@ -113,6 +115,18 @@ function CollectionChrome({ page, children }: { page: CollectionPage; children: 
           </div>
         </div>
       </footer>
+    </div>
+  );
+}
+
+// 모든 대회·묶음 화면 맨 위: 왼쪽 Roundlog(소개 페이지로), 오른쪽 대회 목록
+function PlatformBar() {
+  return (
+    <div className="rl-bar">
+      <div className="rl-bar-in">
+        <Link href="/" className="rl-home" aria-label={`${PLATFORM.name} 소개 페이지로`}><span className="ld-mark" aria-hidden />{PLATFORM.name}</Link>
+        <Link href="/tournaments" className="rl-right">대회 목록</Link>
+      </div>
     </div>
   );
 }
