@@ -164,4 +164,75 @@ do $$ begin
   begin insert into tournaments (id, slug, name) values ('bad', 'standings', 'x'); raise exception '실패: 예약어 slug 허용';
   exception when check_violation then raise notice '통과: 예약어 slug 거절'; end;
 end $$;
+-- 풀리그 지원 (20261203000000_league_support.sql) ---------------------------------
+select rls_test.ok('19회 경기 유형 채워짐: 조별 23·토너먼트 16',
+  (select count(*) filter (where stage_type = 'group') = 23 and count(*) filter (where stage_type = 'knockout') = 16 from matches where tournament_id = '19'));
+select rls_test.ok('19회 단계 이름 그대로', (select count(distinct stage) from matches where tournament_id = '19') = 5);
+insert into teams (tournament_id, name, group_name) values ('hid', '팀2', 'A');
+insert into matches (tournament_id, id, match_date, stage, stage_type, round, home_team, away_team)
+  values ('hid', 'L1-1', '2026-03-22', '1라운드', 'league', 1, '팀1', '팀2');
+do $$ begin
+  begin insert into matches (tournament_id, id, match_date, stage, stage_type, home_team, away_team)
+          values ('hid', 'L-bad', '2026-03-22', '1라운드', 'league', '팀1', '팀2');
+        raise exception '실패: 라운드 없는 풀리그 경기 허용';
+  exception when check_violation then raise notice '통과: 풀리그 경기는 라운드 번호 필수'; end;
+  begin insert into matches (tournament_id, id, match_date, stage, stage_type, group_name, home_team, away_team)
+          values ('hid', 'G-bad', '2026-03-22', '조별', 'group', 'A', '팀1', '팀2');
+        raise exception '실패: 조별 경기에 다른 단계 이름 허용';
+  exception when check_violation then raise notice '통과: 조별 경기 단계 이름은 조별리그만'; end;
+  begin insert into matches (tournament_id, id, match_date, stage, stage_type, home_team, away_team)
+          values ('hid', 'X-bad', '2026-03-22', '1라운드', 'friendly', '팀1', '팀2');
+        raise exception '실패: 없는 경기 유형 허용';
+  exception when check_violation then raise notice '통과: 없는 경기 유형 거절'; end;
+end $$;
+
+insert into players (tournament_id, team, name, shirt_number, aliases) values ('hid', '팀1', '김도윤', '9', '{}'), ('hid', '팀2', '김도윤', '15', '{}');
+insert into goals (tournament_id, match_id, team, player, shirt_number, player_id)
+  values ('hid', 'L1-1', '팀1', '김도윤', '9', (select id from players where tournament_id = 'hid' and shirt_number = '9'));
+select rls_test.ok('동명이인 두 명이 다른 선수 ID', (select count(distinct id) from players where tournament_id = 'hid' and name = '김도윤') = 2);
+do $$ begin
+  begin insert into goals (tournament_id, match_id, team, player, player_id)
+          values ('19', 'GS3-8', 'FC연세 Y', '침입', (select id from players where tournament_id = 'hid' limit 1));
+        raise exception '실패: 다른 대회 선수 ID 연결 허용';
+  exception when foreign_key_violation then raise notice '통과: 다른 대회 선수 ID 연결 거절'; end;
+end $$;
+
+-- V: hid 대회 열람자(운영진 아님)
+insert into auth.users values ('00000000-0000-0000-0000-00000000000e', 'v@x.com');
+insert into tournament_viewers (tournament_id, user_id, email) values ('hid', '00000000-0000-0000-0000-00000000000e', 'v@x.com');
+
+select rls_test.as_user(null); set role anon;
+select rls_test.ok('익명: 비공개 대회 선수 안 보임', (select count(*) from players where tournament_id = 'hid') = 0);
+select rls_test.ok('익명: 비공개 대회 경기 안 보임', (select count(*) from matches where tournament_id = 'hid') = 0);
+select rls_test.ok('익명: 비공개 대회 골 안 보임', (select count(*) from goals where tournament_id = 'hid') = 0);
+select rls_test.ok('익명: 공개 경기의 새 열(유형·라운드) 읽힘', (select count(*) from (select stage_type, round, venue from matches where tournament_id = '19') x) = 39);
+reset role;
+
+select rls_test.as_user('00000000-0000-0000-0000-00000000000e'); set role authenticated;
+select rls_test.ok('V: 비공개 대회 보임', (select count(*) from tournaments where id = 'hid') = 1);
+select rls_test.ok('V: 비공개 대회 경기·선수·골 보임',
+  (select count(*) from matches where tournament_id = 'hid') = 1 and (select count(*) from players where tournament_id = 'hid') = 2
+  and (select count(*) from goals where tournament_id = 'hid') = 1);
+with u as (update matches set home_score = 5 where tournament_id = 'hid' returning 1)
+select rls_test.ok('V: 비공개 대회 경기 수정 안 됨', (select count(*) from u) = 0);
+with u as (update players set name = '바뀜' where tournament_id = 'hid' returning 1)
+select rls_test.ok('V: 선수 수정 안 됨', (select count(*) from u) = 0);
+select rls_test.ok('V: my_tournaments 비어 있음 (운영진 화면 대상 아님)', (select count(*) from my_tournaments()) = 0);
+reset role;
+do $$ begin
+  perform rls_test.as_user('00000000-0000-0000-0000-00000000000e'); set role authenticated;
+  begin insert into tournament_viewers (tournament_id, user_id) values ('hid', '00000000-0000-0000-0000-00000000000d');
+        raise exception '실패: 열람자가 다른 열람자 추가';
+  exception when insufficient_privilege then raise notice '통과: 열람자는 열람자 추가 불가'; end;
+  reset role;
+end $$;
+
+select rls_test.as_user('00000000-0000-0000-0000-00000000000d'); set role authenticated;
+select rls_test.ok('U: 비공개 대회 선수·경기 안 보임',
+  (select count(*) from players where tournament_id = 'hid') = 0 and (select count(*) from matches where tournament_id = 'hid') = 0);
+reset role;
+
+select rls_test.as_user('00000000-0000-0000-0000-00000000000c'); set role authenticated;
+select rls_test.ok('E(test 운영진): hid 선수 안 보임', (select count(*) from players where tournament_id = 'hid') = 0);
+reset role;
 \echo 전부 통과

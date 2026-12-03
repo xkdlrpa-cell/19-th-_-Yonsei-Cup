@@ -3,7 +3,7 @@ import path from "node:path";
 import { parseCsv } from "./csv";
 import { fetchTournamentFromSupabase, supabaseConfigured } from "./supabase";
 import { assembleTournament } from "./assemble";
-import type { Card, Goal, Match, Stage, Team, Tournament } from "./types";
+import type { Card, Goal, Match, Stage, StageType, Team, Tournament } from "./types";
 
 // 데이터 출처만 다르고, 화면·계산은 같은 Tournament 구조를 쓴다.
 // Supabase 환경변수가 있으면 DB, 없으면 저장소 CSV(data/<회차>)를 읽는다.
@@ -25,6 +25,9 @@ export function loadTournamentFromCsv(id = "19"): Tournament {
     date: r["날짜"],
     time: r["시간"] || null,
     stage: r["단계"] as Stage,
+    stageType: (r["유형"] as StageType) || (r["단계"] === "조별리그" ? "group" : "knockout"),
+    round: num(r["라운드"]),
+    venue: r["장소"] || null,
     division: (r["부"] || null) as Match["division"],
     group: r["조"] || null,
     home: r["홈팀"],

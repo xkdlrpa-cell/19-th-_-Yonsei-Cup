@@ -9,7 +9,7 @@ import type { Card, Match, Team } from "./types";
 let seq = 0;
 function mk(home: string, away: string, hs: number | null, as: number | null, extra: Partial<Match> = {}): Match {
   return {
-    id: `T-${++seq}`, date: "2027-11-01", time: null, stage: "조별리그", division: null, group: "X",
+    id: `T-${++seq}`, date: "2027-11-01", time: null, stage: "조별리그", stageType: "group", round: null, venue: null, division: null, group: "X",
     home, away, homeScore: hs, awayScore: as, homePk: null, awayPk: null,
     forfeit: false, originalHomeScore: null, originalAwayScore: null, excluded: false, excludedReason: null,
     homeYellow: 0, homeRed: 0, awayYellow: 0, awayRed: 0, zdp: null, source: null, note: null,
@@ -116,7 +116,7 @@ describe("득점 집계", () => {
 
 import { validateMatch } from "./validate";
 describe("운영진 입력 검증", () => {
-  const ko = (extra: Partial<Match>) => mk("P", "Q", 1, 1, { stage: "8강", division: "1위부", group: null, ...extra });
+  const ko = (extra: Partial<Match>) => mk("P", "Q", 1, 1, { stage: "8강", stageType: "knockout", division: "1위부", group: null, ...extra });
   it("몰수는 3:0 / 0:3만 허용", () => {
     expect(validateMatch(mk("P", "Q", 2, 1, { forfeit: true })).errors).toHaveLength(1);
     expect(validateMatch(mk("P", "Q", 0, 3, { forfeit: true })).errors).toHaveLength(0);
@@ -141,8 +141,8 @@ describe("운영진 입력 검증", () => {
 import { formOf, podium, upcomingMatches } from "./summary";
 describe("홈·순위표 요약", () => {
   it("결승·3위전에서 우승·준우승·3위를 뽑고, 결승 전이면 비워 둔다", () => {
-    const f = mk("P", "Q", 1, 1, { stage: "결승", division: "1위부", group: null, homePk: 4, awayPk: 5 });
-    const t3 = mk("R", "S", 2, 0, { stage: "3위결정전", division: "1위부", group: null });
+    const f = mk("P", "Q", 1, 1, { stage: "결승", stageType: "knockout", division: "1위부", group: null, homePk: 4, awayPk: 5 });
+    const t3 = mk("R", "S", 2, 0, { stage: "3위결정전", stageType: "knockout", division: "1위부", group: null });
     expect(podium([f, t3])[0]).toMatchObject({ champion: "Q", runnerUp: "P", third: "R" });
     expect(podium([])[1]).toMatchObject({ champion: null });
   });
