@@ -3,11 +3,14 @@ import { winnerOf } from "@/lib/standings";
 import { stageLabel } from "@/lib/league";
 import Link from "next/link";
 import TeamName from "./TeamName";
+import { teamHref } from "@/lib/team";
 
 // corrected: 이 경기의 마지막 정정 날짜('12/3'). 누르면 기록지의 정정 기록으로 간다
-export default function MatchCard({ m, scorers = [], pom = "ZDP", corrected, sheetHref }: {
-  m: Match; scorers?: string[]; pom?: string; corrected?: string; sheetHref?: string;
+// slug가 있으면 팀 이름을 팀 페이지 링크로
+export default function MatchCard({ m, scorers = [], pom = "ZDP", corrected, sheetHref, slug }: {
+  m: Match; scorers?: string[]; pom?: string; corrected?: string; sheetHref?: string; slug?: string;
 }) {
+  const name = (team: string) => (slug ? <Link className="team-link" href={teamHref(slug, team)}><TeamName name={team} /></Link> : <TeamName name={team} />);
   const w = winnerOf(m);
   const played = m.homeScore !== null;
   const label = stageLabel(m);
@@ -24,11 +27,11 @@ export default function MatchCard({ m, scorers = [], pom = "ZDP", corrected, she
         <span className="mid">{m.id}</span>
       </div>
       <div className="match">
-        <span className={`team home ${side(m.home)}`}><TeamName name={m.home} /></span>
+        <span className={`team home ${side(m.home)}`}>{name(m.home)}</span>
         <span className={`score ${played ? "" : "pending"}`}>
           {played ? <>{m.homeScore}<i>:</i>{m.awayScore}</> : "VS"}
         </span>
-        <span className={`team away ${side(m.away)}`}><TeamName name={m.away} /></span>
+        <span className={`team away ${side(m.away)}`}>{name(m.away)}</span>
       </div>
       {m.homePk !== null && <div className="pk">승부차기 {m.homePk} : {m.awayPk}</div>}
       {(scorers.length > 0 || m.zdp) && (

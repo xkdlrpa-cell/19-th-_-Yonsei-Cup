@@ -93,11 +93,11 @@ export default async function HomePage(props: SlugParams) {
       <div className="dash">
         <section>
           <div className="sec-head"><h2>최근 경기</h2></div>
-          {recent.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(t, m.id)} pom={pom} {...correctionProps(t, meta.slug, m.id)} />)}
+          {recent.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(t, m.id)} pom={pom} slug={meta.slug} {...correctionProps(t, meta.slug, m.id)} />)}
         </section>
         <section>
           <div className="sec-head"><h2>다음 경기</h2></div>
-          {upcoming.length === 0 ? <div className="card empty">남은 경기가 없습니다. 대회가 끝났습니다.</div> : upcoming.map((m) => <MatchCard key={m.id} m={m} pom={pom} />)}
+          {upcoming.length === 0 ? <div className="card empty">남은 경기가 없습니다. 대회가 끝났습니다.</div> : upcoming.map((m) => <MatchCard key={m.id} m={m} pom={pom} slug={meta.slug} />)}
           <div className="sec-head"><h2>{cov.complete < cov.total ? "확인된 기록 기준 최다 득점" : "득점 1위"}</h2></div>
           <div className="card scorer">
             {topScorers.length === 0 ? <span className="muted">득점 기록 없음</span> : (

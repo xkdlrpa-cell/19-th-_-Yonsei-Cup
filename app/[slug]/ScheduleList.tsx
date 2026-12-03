@@ -61,7 +61,7 @@ export default function ScheduleList({ t, rules, slug }: { t: Tournament; rules:
       {groups.map((g) => (
         <section key={g.key} className="day">
           <h3 className="day-head">{g.title}<span>{g.sub}</span></h3>
-          <div className="grid">{g.ms.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(t, m.id)} pom={pom} {...correctionProps(t, slug, m.id)} />)}</div>
+          <div className="grid">{g.ms.map((m) => <MatchCard key={m.id} m={m} scorers={scorersOf(t, m.id)} pom={pom} slug={slug} {...correctionProps(t, slug, m.id)} />)}</div>
         </section>
       ))}
     </>

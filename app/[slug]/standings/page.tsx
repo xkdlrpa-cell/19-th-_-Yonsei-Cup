@@ -1,6 +1,9 @@
 import TestBanner from "../../TestBanner";
 import { loadTournamentPage, type SlugParams } from "../context";
 import TeamName from "../../TeamName";
+import Link from "next/link";
+import FormChips from "../FormChips";
+import { teamHref } from "@/lib/team";
 
 export const dynamic = "force-dynamic"; // 비공개 대회는 로그인 쿠키로 권한을 확인하므로 요청마다 그린다. 공개 대회 DB 결과는 서버 보관본(lib/data.ts)에서 바로 가져온다
 import { computeGroupStandings } from "@/lib/standings";
@@ -22,7 +25,7 @@ export default async function StandingsPage(props: SlugParams) {
       <details className="rules-more">
         <summary>순위 규정 자세히</summary>
         <p>경기 결과에서 자동 계산합니다. 순위 기준: {describeTiebreakers(meta.rules)}. 조 1위는 1위부, 2위는 2위부 8강에 나가고 3위는 탈락합니다.</p>
-        <p><span className="form"><span className="W">승</span><span className="D">무</span><span className="L">패</span></span> 결과 칸은 조별 경기 결과를 치른 순서대로(왼쪽부터) 보여 줍니다. 득실은 골득실(득점 − 실점)입니다.</p>
+        <p><span className="form"><span className="W">승</span><span className="D">무</span><span className="L">패</span></span> 결과 칸은 조별 경기 결과를 치른 순서대로(왼쪽부터) 보여 줍니다. 칸에 마우스를 올리거나 누르면 상대와 스코어가 나옵니다. 팀 이름을 누르면 팀 페이지로 갑니다. 득실은 골득실(득점 − 실점)입니다.</p>
       </details>
       </div>
       <div className="grid wide">
@@ -35,15 +38,13 @@ export default async function StandingsPage(props: SlugParams) {
                 {rows.map((r) => (
                   <tr key={r.team} data-team={r.team} data-rank={r.rank} data-points={r.points} className={r.rank === 1 ? "q1" : r.rank === 2 ? "q2" : "out"}>
                     <td className="rk">{r.rank}</td>
-                    <td className="team">{r.team}{r.tiedWith.length > 0 && <span className="note"> (동률·운영진 지정 필요)</span>}
+                    <td className="team"><Link className="team-link" href={teamHref(meta.slug, r.team)}>{r.team}</Link>{r.tiedWith.length > 0 && <span className="note"> (동률·운영진 지정 필요)</span>}
                       <span className="sub">{r.played}경기 {r.won}승 {r.drawn}무 {r.lost}패 · {r.gf}득 {r.ga}실</span></td>
                     <td className="d">{r.played}</td><td className="d">{r.won}</td><td className="d">{r.drawn}</td><td className="d">{r.lost}</td>
                     <td className="d">{r.gf}</td><td className="d">{r.ga}</td>
                     <td>{r.gd > 0 ? `+${r.gd}` : r.gd}</td>
                     <td className="pts">{r.points}</td>
-                    <td><span className="form">{formOf(r.team, t.matches).map((f) => (
-                      <span key={f.id} className={f.result} title={`${f.id} ${f.label}`}>{f.result === "W" ? "승" : f.result === "D" ? "무" : "패"}</span>
-                    ))}</span></td>
+                    <td><FormChips items={formOf(r.team, t.matches)} sheetBase={`/${meta.slug}/sheet`} /></td>
                   </tr>
                 ))}
               </tbody>
@@ -76,7 +77,7 @@ function LeagueStandings({ meta, t }: Loaded) {
       <details className="rules-more">
         <summary>순위 규정 자세히</summary>
         <p>경기 결과에서 자동 계산합니다. 순위 기준: {describeTiebreakers(meta.rules)}. 리그 경기만 셈하고, 승강 플레이오프·승강전은 순위에 넣지 않습니다.</p>
-        <p><span className="form"><span className="W">승</span><span className="D">무</span><span className="L">패</span></span> 결과 칸은 리그 경기를 치른 순서대로(왼쪽부터) 보여 줍니다. 득실은 골득실(득점 − 실점)입니다.</p>
+        <p><span className="form"><span className="W">승</span><span className="D">무</span><span className="L">패</span></span> 결과 칸은 최근 5경기를 치른 순서대로(왼쪽부터) 보여 줍니다. 칸에 마우스를 올리거나 누르면 상대와 스코어가 나옵니다. 팀 이름을 누르면 팀 페이지로 갑니다. 득실은 골득실(득점 − 실점)입니다.</p>
       </details>
       </div>
       <div className="card group league">
@@ -86,15 +87,13 @@ function LeagueStandings({ meta, t }: Loaded) {
             {rows.map((r) => (
               <tr key={r.team} data-team={r.team} data-rank={r.rank} data-points={r.points} className={[zone(r.rank) === "up" ? "q1" : zone(r.rank) === "down" ? "q2" : "", r.rank <= 3 ? `top${r.rank}` : ""].filter(Boolean).join(" ") || undefined}>
                 <td className="rk">{r.rank}</td>
-                <td className="team"><TeamName name={r.team} />{r.tiedWith.length > 0 && <span className="note"> (동률·운영진 지정 필요)</span>}
+                <td className="team"><Link className="team-link" href={teamHref(meta.slug, r.team)}><TeamName name={r.team} /></Link>{r.tiedWith.length > 0 && <span className="note"> (동률·운영진 지정 필요)</span>}
                   <span className="sub">{r.played}경기 {r.won}승 {r.drawn}무 {r.lost}패 · {r.gf}득 {r.ga}실</span></td>
                 <td className="d">{r.played}</td><td className="d">{r.won}</td><td className="d">{r.drawn}</td><td className="d">{r.lost}</td>
                 <td className="d">{r.gf}</td><td className="d">{r.ga}</td>
                 <td>{r.gd > 0 ? `+${r.gd}` : r.gd}</td>
                 <td className="pts">{r.points}</td>
-                <td><span className="form">{formOf(r.team, t.matches).filter((f) => t.matches.find((m) => m.id === f.id)?.stageType === "league").slice(-5).map((f) => (
-                  <span key={f.id} className={f.result} title={`${f.id} ${f.label}`}>{f.result === "W" ? "승" : f.result === "D" ? "무" : "패"}</span>
-                ))}</span></td>
+                <td><FormChips items={formOf(r.team, t.matches).filter((f) => t.matches.find((m) => m.id === f.id)?.stageType === "league").slice(-5)} sheetBase={`/${meta.slug}/sheet`} /></td>
               </tr>
             ))}
           </tbody>
