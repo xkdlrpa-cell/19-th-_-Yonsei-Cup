@@ -35,9 +35,18 @@ function Gate({ tournament, matchId }: { tournament: T; matchId?: string }) {
   }, [sb]);
   if (session === undefined) return <div className="admin mi"><p className="muted">불러오는 중…</p></div>;
   if (!session) return <div className="admin mi"><Login sb={sb} /></div>;
-  return matchId
-    ? <MatchInput sb={sb} t={tournament} matchId={matchId} me={session.user.email ?? ""} />
-    : <MatchList sb={sb} t={tournament} />;
+  return (
+    <>
+      {matchId
+        ? <MatchInput sb={sb} t={tournament} matchId={matchId} me={session.user.email ?? ""} />
+        : <MatchList sb={sb} t={tournament} />}
+      {!matchId && (
+        <p className="admin mi muted mi-account">
+          {session.user.email} 로그인됨 · <button className="ghost" onClick={() => sb.auth.signOut()}>로그아웃</button>
+        </p>
+      )}
+    </>
+  );
 }
 
 const when = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
@@ -66,7 +75,7 @@ function MatchList({ sb, t }: { sb: SupabaseClient; t: T }) {
   }, [sb, t.id]);
   useEffect(() => { load(); }, [load]);
 
-  if (allowed === false) return <div className="admin mi"><div className="card err">이 계정은 이 대회의 운영진이 아니라 입력할 수 없습니다.</div></div>;
+  if (allowed === false) return <div className="admin mi"><div className="card err">이 계정은 이 대회의 운영진이 아니라 입력할 수 없습니다. 아래에서 로그아웃하고 운영진 계정으로 다시 로그인해 주세요.</div></div>;
   if (!matches) return <div className="admin mi"><p className="muted">불러오는 중…</p></div>;
   const status = (m: Match) => {
     const d = drafts.get(m.id);

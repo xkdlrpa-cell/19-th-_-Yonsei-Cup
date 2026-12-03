@@ -45,6 +45,9 @@ const kst = (iso: string | null) => (iso ? new Date(iso).toLocaleString("ko-KR",
 function Sheet({ name, m, goals, cards, pom }: { name: string; m: Match; goals: Goal[]; cards: Card[]; pom: string }) {
   const side = (team: string) => goals.filter((g) => g.team === team).sort((a, b) => minuteKey(a.minute ?? "") - minuteKey(b.minute ?? ""));
   const done = m.homeScore !== null;
+  // 기록지에 경기 분 대신 시각(18:54)으로 적은 대회면 칸 이름도 '시각'
+  const clock = [...goals, ...cards].some((x) => /^\d{1,2}:\d{2}$/.test(x.minute ?? ""));
+  const minLabel = clock ? "시각" : "분";
   return (
     <article className="sheet">
       <header className="sheet-head">
@@ -69,7 +72,7 @@ function Sheet({ name, m, goals, cards, pom }: { name: string; m: Match; goals: 
 
       <h3>득점</h3>
       <table className="sheet-table">
-        <thead><tr><th>팀</th><th>분</th><th>배번</th><th>득점자</th><th>도움</th></tr></thead>
+        <thead><tr><th>팀</th><th>{minLabel}</th><th>배번</th><th>득점자</th><th>도움</th></tr></thead>
         <tbody>
           {[m.home, m.away].flatMap((team) => side(team).map((g, i) => (
             <tr key={`${team}-${i}`}><td>{team}</td><td>{g.minute ?? ""}</td><td>{g.shirtNumber ?? ""}</td><td>{g.player}{g.goals > 1 ? ` (${g.goals}골)` : ""}{g.ownGoal ? " (자책)" : ""}</td><td>{g.assist ? `${g.assistNumber ? g.assistNumber + " " : ""}${g.assist}` : ""}</td></tr>
@@ -80,7 +83,7 @@ function Sheet({ name, m, goals, cards, pom }: { name: string; m: Match; goals: 
 
       <h3>경고·퇴장</h3>
       <table className="sheet-table">
-        <thead><tr><th>팀</th><th>분</th><th>배번</th><th>선수</th><th>구분</th></tr></thead>
+        <thead><tr><th>팀</th><th>{minLabel}</th><th>배번</th><th>선수</th><th>구분</th></tr></thead>
         <tbody>
           {cards.slice().sort((a, b) => minuteKey(a.minute ?? "") - minuteKey(b.minute ?? "")).map((c, i) => (
             <tr key={i}><td>{c.team}</td><td>{c.minute ?? ""}</td><td>{c.shirtNumber ?? ""}</td><td>{c.player ?? ""}</td><td>{c.card}</td></tr>
