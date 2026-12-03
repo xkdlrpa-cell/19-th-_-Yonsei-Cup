@@ -906,3 +906,6 @@ abbr[title] { text-decoration: none; cursor: help; }
 .mi-copy { font-size: 13px; white-space: nowrap; }
 .mi-post textarea { width: 100%; box-sizing: border-box; font: 14px/1.6 inherit; font-family: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); resize: vertical; }
 .mi-post p { font-size: 12px; margin: 6px 0 0; }
+.mi-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+.mi-cards img { width: 100%; aspect-ratio: 4 / 5; display: block; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); }
+.mi-cards p { grid-column: 1 / -1; }

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { dayPostText } from "@/lib/post-text";
+import { cardBlocks, paginate } from "@/lib/day-card";
 import { cardFromRow, getBrowserClient, goalFromRow, MATCH_COLUMNS, matchFromRow, supabaseConfigured } from "@/lib/supabase";
 import type { Match } from "@/lib/types";
 import type { TournamentRules } from "@/lib/tournament-rules";
@@ -58,7 +59,7 @@ function MatchList({ sb, t, footer }: { sb: SupabaseClient; t: T; footer?: React
   const [demo, setDemo] = useState(false);
   const [only, setOnly] = useState<"todo" | "all">("todo");
   const [msg, setMsg] = useState("");
-  const [postText, setPostText] = useState<{ date: string; text: string } | null>(null);
+  const [postText, setPostText] = useState<{ date: string; text: string; pages: number; v: number } | null>(null);
   const [copied, setCopied] = useState("");
 
   const load = useCallback(async () => {
@@ -92,7 +93,8 @@ function MatchList({ sb, t, footer }: { sb: SupabaseClient; t: T; footer?: React
     const { data } = await sb.from("goals").select("*").eq("tournament_id", t.id).in("match_id", day.map((m) => m.id)).order("id");
     const round = day[0].round ? ` ${day[0].round}라운드` : "";
     const text = dayPostText(`${t.name}${round} · ${date.replaceAll("-", ".")}`, day, (data ?? []).map(goalFromRow), pom);
-    setPostText({ date, text });
+    const pages = paginate(cardBlocks(day, (data ?? []).map(goalFromRow))).length;
+    setPostText({ date, text, pages, v: Date.now() });
     try { await navigator.clipboard.writeText(text); setCopied(date); setTimeout(() => setCopied(""), 2000); } catch { /* 복사가 막히면 아래 글상자에서 직접 복사 */ }
   }
 
@@ -118,12 +120,26 @@ function MatchList({ sb, t, footer }: { sb: SupabaseClient; t: T; footer?: React
         <section key={date} className="mi-day">
           <div className="mi-day-head">
             <h2>{date.replaceAll("-", ".")}{ms[0].round ? ` · ${ms[0].round}라운드` : ""}</h2>
-            {matches.some((m) => m.date === date && m.homeScore !== null) && <button className="ghost mi-copy" onClick={() => copyDay(date)}>{copied === date ? "복사됨 ✓" : "게시용 텍스트"}</button>}
+            {matches.some((m) => m.date === date && m.homeScore !== null) && <button className="ghost mi-copy" onClick={() => copyDay(date)}>{copied === date ? "글 복사됨 ✓" : "게시용 글·카드"}</button>}
           </div>
           {postText?.date === date && (
             <div className="card mi-post">
               <textarea readOnly value={postText.text} rows={Math.min(14, postText.text.split("\n").length + 1)} onFocus={(e) => e.currentTarget.select()} />
               <p className="muted">확정된 경기 기록에서 만든 글입니다. 기존 게시물 디자인·캡션에 붙여 쓰세요. 도움·{pom}는 입력된 경기만 들어갑니다.</p>
+              {postText.pages > 0 && (
+                <div className="mi-cards">
+                  {Array.from({ length: postText.pages }, (_, i) => {
+                    const src = `/${t.slug}/card/day/${date}?page=${i + 1}&v=${postText.v}`;
+                    return (
+                      <a key={i} href={src} download={`${t.slug}-${date}-${i + 1}.png`} target="_blank" rel="noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={src} alt={`결과 카드 ${i + 1}`} loading="lazy" />
+                      </a>
+                    );
+                  })}
+                  <p className="muted">결과 카드(1080×1350) {postText.pages}장. 눌러서 저장하세요. 기존 디자인을 쓰신다면 위 글만 쓰셔도 됩니다.</p>
+                </div>
+              )}
             </div>
           )}
           {ms.map((m) => {
