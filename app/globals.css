@@ -880,3 +880,22 @@ abbr[title] { text-decoration: none; cursor: help; }
 .sheet .sheet-table tr:last-child td, .sheet .sheet-score td, .sheet .sheet-score th { border-bottom: 1px solid #a1a1aa; }
 .sheet .sheet-none { color: #71717a; }
 .mi-body { padding-bottom: 24px; }
+
+/* 시즌 결과 카드 */
+.outcome { margin-top: 8px; }
+.outcome-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.outcome-col { margin: 0; border-top: 3px solid var(--line); }
+.outcome-col.k-promote { border-top-color: #2f9e62; }
+.outcome-col.k-relegate { border-top-color: #d9822b; }
+.outcome-col.k-expel { border-top-color: #c9453b; }
+.outcome-col.k-join { border-top-color: #4a7bd0; }
+.outcome-kind { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+.outcome-col.k-promote .outcome-kind { color: #2f9e62; }
+.outcome-col.k-relegate .outcome-kind { color: #d9822b; }
+.outcome-col.k-expel .outcome-kind { color: #c9453b; }
+.outcome-col.k-join .outcome-kind { color: #4a7bd0; }
+.outcome-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.outcome-col li { display: grid; gap: 2px; }
+.outcome-col li b { font-size: 15px; }
+.outcome-col li span { font-size: 13px; color: var(--muted); }
+.outcome-note { font-size: 12px; margin: 10px 2px 0; }

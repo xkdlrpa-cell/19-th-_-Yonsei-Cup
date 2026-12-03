@@ -20,8 +20,18 @@ export interface TournamentRules {
   // 모바일 결과 입력 화면 설정. steps: 단계 순서(검토는 항상 마지막), assists: 도움 칸을 처음부터 펼칠지
   // 기록지 양식이 대회마다 달라서 순서만 바꿀 수 있게 둔다. 없으면 기본 순서(스코어→득점→카드→MOM)
   input?: { steps?: InputStep[]; assists?: boolean };
+  // 시즌이 끝난 뒤 운영진이 정한 결과(승격·강등·퇴출 등). 순위로 자동 판단하지 않고 공지 그대로 적는다.
+  outcome?: SeasonOutcome;
   // 토너먼트 동점: extraTimeFromRound 라운드부터 연장 후 승부차기, 그 전은 바로 승부차기. null이면 전부 바로 승부차기
   knockout: { divisions: string[]; extraTimeFromRound: string | null };
+}
+
+export type OutcomeKind = "promote" | "relegate" | "expel" | "join" | "note";
+export const OUTCOME_KINDS: OutcomeKind[] = ["promote", "relegate", "expel", "join", "note"];
+export interface SeasonOutcome {
+  title: string; // 예: "2026 시즌 결과"
+  items: { kind: OutcomeKind; team: string; text: string }[]; // text: "S리그로 승격 · 승강 PO 승리" 같은 한 줄
+  note?: string; // 근거 규정 등 한 줄
 }
 
 // 연세배형. 19회까지 코드에 박혀 있던 규칙과 같다.
@@ -63,6 +73,15 @@ export function parseRules(raw: any): TournamentRules {
       ? { input: {
           ...(Array.isArray(r.input.steps) ? { steps: r.input.steps.filter((x: unknown, i: number, a: unknown[]): x is InputStep => INPUT_STEPS.includes(x as InputStep) && a.indexOf(x) === i) } : {}),
           ...(typeof r.input.assists === "boolean" ? { assists: r.input.assists } : {}),
+        } }
+      : {}),
+    ...(r.outcome && Array.isArray(r.outcome.items)
+      ? { outcome: {
+          title: typeof r.outcome.title === "string" ? r.outcome.title : "시즌 결과",
+          items: r.outcome.items
+            .filter((x: any) => x && typeof x.team === "string" && OUTCOME_KINDS.includes(x.kind))
+            .map((x: any) => ({ kind: x.kind as OutcomeKind, team: x.team, text: typeof x.text === "string" ? x.text : "" })),
+          ...(typeof r.outcome.note === "string" ? { note: r.outcome.note } : {}),
         } }
       : {}),
     knockout: {

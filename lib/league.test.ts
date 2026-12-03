@@ -143,4 +143,9 @@ describe("동률 처리 (가상 사례)", () => {
   it("순위표 설명 문장", () => {
     expect(describeTiebreakers(LEAGUE)).toBe("승점(승3·무1) → 골득실 → 다득점 → 승자승 → 승자승·다승·페어플레이·추첨(운영진 지정)");
   });
+  it("시즌 결과: 모르는 종류·팀 없는 줄은 버림", () => {
+    const r = parseRules({ format: "league", outcome: { items: [{ kind: "promote", team: "팀A", text: "1위" }, { kind: "x", team: "팀B" }, { kind: "relegate" }] } });
+    expect(r.outcome).toEqual({ title: "시즌 결과", items: [{ kind: "promote", team: "팀A", text: "1위" }] });
+    expect(parseRules({}).outcome).toBeUndefined();
+  });
 });

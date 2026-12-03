@@ -9,6 +9,7 @@ import { pomLabel, statsScope } from "@/lib/league";
 import { fmtDay, scorersOf } from "./ScheduleList";
 import CollectionHome from "./CollectionHome";
 import { resolveCollection, resolveTournament } from "@/lib/access";
+import type { OutcomeKind, SeasonOutcome } from "@/lib/tournament-rules";
 
 export const dynamic = "force-dynamic"; // 비공개 대회는 로그인 쿠키로 권한을 확인하므로 요청마다 그린다. 공개 대회 DB 결과는 서버 보관본(lib/data.ts)에서 바로 가져온다
 
@@ -87,6 +88,8 @@ export default async function HomePage(props: SlugParams) {
         )}
       </section>
 
+      {meta.rules.outcome && meta.rules.outcome.items.length > 0 && <SeasonOutcomeCard outcome={meta.rules.outcome} />}
+
       <div className="dash">
         <section>
           <div className="sec-head"><h2>최근 경기</h2></div>
@@ -116,5 +119,27 @@ export default async function HomePage(props: SlugParams) {
         </section>
       </div>
     </>
+  );
+}
+
+// 시즌 결과(승격·강등·퇴출) 카드. 운영진이 정한 결과를 공지 그대로 보여 준다.
+const OUTCOME_LABEL: Record<OutcomeKind, string> = { promote: "승격", relegate: "강등", expel: "퇴출·무효", join: "다음 시즌 합류", note: "기타" };
+function SeasonOutcomeCard({ outcome }: { outcome: SeasonOutcome }) {
+  const groups = (Object.keys(OUTCOME_LABEL) as OutcomeKind[]).map((k) => [k, outcome.items.filter((i) => i.kind === k)] as const).filter(([, xs]) => xs.length);
+  return (
+    <section className="outcome">
+      <div className="sec-head"><h2>{outcome.title}</h2></div>
+      <div className="outcome-grid">
+        {groups.map(([k, xs]) => (
+          <div className={`card outcome-col k-${k}`} key={k}>
+            <div className="outcome-kind">{OUTCOME_LABEL[k]}</div>
+            <ul>
+              {xs.map((x) => <li key={x.team}><b>{x.team}</b>{x.text && <span>{x.text}</span>}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {outcome.note && <p className="muted outcome-note">{outcome.note}</p>}
+    </section>
   );
 }
