@@ -6,6 +6,8 @@ const DEFAULT_SLUG = process.env.NEXT_PUBLIC_DEFAULT_SLUG ?? "yonsei-19";
 const OLD_PAGES = ["standings", "bracket", "scorers"];
 
 const nextConfig: NextConfig = {
+  // 결과 카드 이미지가 읽는 글꼴 파일을 배포 묶음에 넣는다
+  outputFileTracingIncludes: { "/[slug]/card/day/[date]": ["./assets/fonts/*.otf"] },
   async redirects() {
     return [
       ...OLD_PAGES.flatMap((p) => [
