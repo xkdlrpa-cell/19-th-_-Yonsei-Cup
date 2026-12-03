@@ -39,8 +39,8 @@ export default async function BracketPage(props: SlugParams) {
                   const w = winnerOf(m);
                   return (
                     <div className={`card bm ${r.name === "결승" ? "final" : ""}`} key={m.id}>
-                      <div className={w ? (w === m.home ? "win" : "lose") : ""}><span>{m.home}</span><span className="s">{m.homeScore ?? "-"}{m.homePk !== null && <small className="pk">PK {m.homePk}</small>}</span></div>
-                      <div className={w ? (w === m.away ? "win" : "lose") : ""}><span>{m.away}</span><span className="s">{m.awayScore ?? "-"}{m.awayPk !== null && <small className="pk">PK {m.awayPk}</small>}</span></div>
+                      <div className={w ? (w === m.home ? "win" : "lose") : ""}><span>{m.home}</span><span className="s">{m.homeScore ?? "-"}{m.homePk !== null && <small className="pk">PSO {m.homePk}</small>}</span></div>
+                      <div className={w ? (w === m.away ? "win" : "lose") : ""}><span>{m.away}</span><span className="s">{m.awayScore ?? "-"}{m.awayPk !== null && <small className="pk">PSO {m.awayPk}</small>}</span></div>
                       <div className="bm-meta">{m.id} · {Number(m.date.slice(5, 7))}/{Number(m.date.slice(8))} {m.time}</div>
                     </div>
                   );
@@ -67,7 +67,7 @@ function Flow({ rounds }: { rounds: Round[] }) {
     <ol className="flow">
       <li className="early"><em>8강</em>{get("8강").length * 2}팀</li>
       <li className="early"><em>4강</em>{sf.length ? sf.join(" · ") : "미정"}</li>
-      <li><em>결승</em>{fin ? <>{fin.home} <b>{fin.homeScore ?? "-"}:{fin.awayScore ?? "-"}</b>{fin.homePk !== null && ` (PK ${fin.homePk}:${fin.awayPk})`} {fin.away}</> : "미정"}</li>
+      <li><em>결승</em>{fin ? <>{fin.home} <b>{fin.homeScore ?? "-"}:{fin.awayScore ?? "-"}</b>{fin.homePk !== null && ` (PSO ${fin.homePk}:${fin.awayPk})`} {fin.away}</> : "미정"}</li>
       <li className="champ-step"><em>우승</em>{champ ?? "미정"}</li>
     </ol>
   );

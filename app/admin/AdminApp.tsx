@@ -259,9 +259,9 @@ function MatchForm({ sb, tournament: TOURNAMENT, match, onSaved }: { sb: Supabas
 
       {status === "pk" && (
         <div className="scoreboard small">
-          <Stepper label={`PK ${m.home}`} value={m.homePk} onChange={(v) => set("homePk", v)} />
+          <Stepper label={`PSO ${m.home}`} value={m.homePk} onChange={(v) => set("homePk", v)} />
           <div className="vs">:</div>
-          <Stepper label={`PK ${m.away}`} value={m.awayPk} onChange={(v) => set("awayPk", v)} />
+          <Stepper label={`PSO ${m.away}`} value={m.awayPk} onChange={(v) => set("awayPk", v)} />
         </div>
       )}
       {status === "forfeit" && (

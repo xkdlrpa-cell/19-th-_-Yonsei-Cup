@@ -59,7 +59,7 @@ export default async function HomePage(props: SlugParams) {
               <div className="champ-name">{p.champion ?? "진행 중"}</div>
               {p.final && p.champion && (
                 <div className="champ-final">
-                  결승 {p.final.home} <b>{p.final.homeScore}:{p.final.awayScore}</b>{p.final.homePk !== null && ` (PK ${p.final.homePk}:${p.final.awayPk})`} {p.final.away}
+                  결승 {p.final.home} <b>{p.final.homeScore}:{p.final.awayScore}</b>{p.final.homePk !== null && ` (PSO ${p.final.homePk}:${p.final.awayPk})`} {p.final.away}
                 </div>
               )}
               {p.runnerUp && (
