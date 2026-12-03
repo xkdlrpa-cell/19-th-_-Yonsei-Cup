@@ -51,7 +51,7 @@ export function stateFromRecords(m: Match, goals: Goal[], cards: Card[]): InputS
       };
       // 여러 골이 한 행이면 첫 골만 행 번호를 갖고 나머지는 새 행으로 (확정하면 한 골 한 행이 된다)
       return Array.from({ length: Math.max(1, g.goals) }, (_, i) => (i === 0 ? base : { ...base, id: null }));
-    }),
+    }).sort((a, b) => minuteKey(a.minute) - minuteKey(b.minute)), // 기존 기록은 분 순서로 보여 준다 (분 없는 줄은 뒤로)
     cards: cards.filter((c) => c.matchId === m.id).map((c) => ({
       id: c.id ?? null, team: c.team, number: c.shirtNumber ?? "", name: c.player ?? "", card: c.card, minute: c.minute ?? "",
     })),

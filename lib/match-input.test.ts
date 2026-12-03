@@ -24,6 +24,13 @@ describe("모바일 입력 계산", () => {
     expect(s.mom).toEqual({ team: "A", number: "9", name: "가" });
   });
 
+  it("기존 기록 → 입력 상태: 득점은 분 순서, 분 없는 줄은 뒤로", () => {
+    const m = match({ homeScore: 3, awayScore: 0 });
+    const row = (id: number, minute: string | null) => ({ id, matchId: "R1-1", team: "A", player: `p${id}`, goals: 1, shirtNumber: null, minute, ownGoal: false, assist: null, assistNumber: null });
+    const s = stateFromRecords(m, [row(1, "25"), row(2, null), row(3, "43"), row(4, "33")], []);
+    expect(s.goals.map((g) => g.id)).toEqual([1, 4, 3, 2]);
+  });
+
   it("검사: 스코어 없음·득점 합 불일치는 오류", () => {
     const m = match();
     expect(checkInput(m, stateFromRecords(m, [], []), []).map((c) => c.level)).toContain("error");
