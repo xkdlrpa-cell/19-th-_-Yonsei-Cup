@@ -9,12 +9,12 @@ const cardsCsv = fs.readFileSync("data/19/cards.csv", "utf8");
 const empty = { goals: [], cards: [] };
 
 describe("기록지 CSV 가져오기 계획", () => {
-  it("19회 득점·카드 CSV 전체를 오류 없이 읽고, 기록지 있는 28경기 모두 스코어와 맞는다", () => {
+  it("19회 득점·카드 CSV 전체를 오류 없이 읽고, 기록지 있는 38경기 모두 스코어와 맞는다", () => {
     const p = planSheetImport(goalsCsv, cardsCsv, t.matches, empty);
     expect(p.errors).toEqual([]);
-    expect(p.goalRows.length).toBe(118);
-    expect(p.cardRows.length).toBe(24);
-    expect(p.goalMatches.length).toBe(28);
+    expect(p.goalRows.length).toBe(159);
+    expect(p.cardRows.length).toBe(37);
+    expect(p.goalMatches.length).toBe(38);
     expect(p.matches.filter((m) => m.scoreMismatch)).toEqual([]);
   });
 
