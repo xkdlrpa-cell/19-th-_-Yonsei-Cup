@@ -17,7 +17,7 @@ describe("정정 이력", () => {
     expect(correctionsOf(undefined, "R1-1")).toEqual([]);
   });
 
-  it("안내 글: 경기·바뀐 내용·사유·날짜·공식 기록 주소", () => {
+  it("안내 글: 경기·바뀐 내용·사유·날짜·기록 주소", () => {
     const text = correctionNoticeText({
       tournament: "테스트 리그",
       m: { id: "R6-1", date: "2026-10-25", round: 6, stage: "리그", home: "A팀", away: "B팀", homeScore: 2, awayScore: 1 },
@@ -30,7 +30,7 @@ describe("정정 이력", () => {
       "· 도움 추가: 25' 10 가나 (A팀) ← 7 다라",
       "정정 사유: 기록 누락",
       "정정일: 12/3",
-      "공식 기록: https://example.com/t/sheet?match=R6-1",
+      "기록 보기: https://example.com/t/sheet?match=R6-1",
     ].join("\n"));
   });
 });

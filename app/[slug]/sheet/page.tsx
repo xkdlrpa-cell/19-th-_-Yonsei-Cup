@@ -5,6 +5,7 @@ import { minuteKey } from "@/lib/match-input";
 import type { Card, Goal, Match } from "@/lib/types";
 import { correctionsOf, type Correction } from "@/lib/corrections";
 import PrintButton from "./PrintButton";
+import TestBanner from "../../TestBanner";
 
 // 확정된 경기 기록지: 종이 기록지와 비슷한 한 장짜리 화면. 브라우저 인쇄로 PDF 저장·출력.
 // /<대회>/sheet?match=R1-1  경기 하나 / ?date=2026-03-22  그날 경기 전부(경기마다 한 장)
@@ -32,6 +33,7 @@ export default async function SheetPage({ params, searchParams }: Props) {
   const label = pomLabel(meta.rules);
   return (
     <div className="sheet-wrap">
+      <TestBanner meta={meta} />
       <div className="sheet-toolbar">
         <span>{q.date ? `${q.date.replaceAll("-", ".")} · ${matches.length}경기` : `${matches[0].id} 경기 기록`}</span>
         <PrintButton />

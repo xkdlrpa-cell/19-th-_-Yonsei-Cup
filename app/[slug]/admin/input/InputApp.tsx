@@ -20,7 +20,7 @@ import {
 } from "@/lib/match-input";
 import { Login } from "../../../admin/AdminApp";
 
-type T = { id: string; slug: string; name: string; rules: TournamentRules };
+type T = { id: string; slug: string; name: string; rules: TournamentRules; isDemo?: boolean };
 type CorrectionResult = { id: string; category: string; lines: string[] };
 type Draft = { match_id: string; data: InputState; base_version: string | null; rev: number; status: "draft" | "confirmed"; updated_by: string | null; updated_at: string };
 
@@ -94,7 +94,7 @@ function MatchList({ sb, t, footer }: { sb: SupabaseClient; t: T; footer?: React
     const day = matches!.filter((m) => m.date === date);
     const { data } = await sb.from("goals").select("*").eq("tournament_id", t.id).in("match_id", day.map((m) => m.id)).order("id");
     const round = day[0].round ? ` ${day[0].round}라운드` : "";
-    const text = dayPostText(`${t.name}${round} · ${date.replaceAll("-", ".")}`, day, (data ?? []).map(goalFromRow), pom);
+    const text = (demo ? "[시연용 · 실제 기록 아님]\n" : "") + dayPostText(`${t.name}${round} · ${date.replaceAll("-", ".")}`, day, (data ?? []).map(goalFromRow), pom);
     const pages = paginate(cardBlocks(day, (data ?? []).map(goalFromRow))).length;
     setPostText({ date, text, pages, v: Date.now() });
     try { await navigator.clipboard.writeText(text); setCopied(date); setTimeout(() => setCopied(""), 2000); } catch { /* 복사가 막히면 아래 글상자에서 직접 복사 */ }
@@ -551,7 +551,7 @@ function MomStep({ m, s, update, roster, label }: { m: Match; s: InputState; upd
 function CorrectionDone({ t, m, c, at }: { t: T; m: Match; c: CorrectionResult; at: string }) {
   const [copied, setCopied] = useState(false);
   const url = typeof window === "undefined" ? undefined : `${window.location.origin}/${t.slug}/sheet?match=${encodeURIComponent(m.id)}`;
-  const text = correctionNoticeText({ tournament: t.name, m, category: c.category, lines: c.lines, at, url });
+  const text = correctionNoticeText({ tournament: t.name, m, category: c.category, lines: c.lines, at, url, demo: t.isDemo });
   async function copy() {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* 막히면 글상자에서 직접 복사 */ }
   }

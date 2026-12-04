@@ -49,7 +49,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           {pages[n - 1].map((x) => <Block key={x.match.id} x={x} accent={b.accent} pom={pom} />)}
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22, fontWeight: 500, opacity: 0.55 }}>
-          <div>{`확정 기록 기준 · ${made} 생성`}</div>
+          <div>{r.meta.isDemo ? `DEMO · 시연용 데이터, 공식 기록 아님 · ${made} 생성` : `확정 기록 기준 · ${made} 생성`}</div>
           <div>Roundlog</div>
         </div>
       </div>
