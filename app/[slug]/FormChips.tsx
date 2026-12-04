@@ -40,12 +40,12 @@ export default function FormChips({ items, sheetBase }: { items: FormChip[]; she
             <button type="button" className={f.result} aria-expanded={on} aria-label={`${day(f.date)} ${f.opp} ${f.score} ${word[f.result]}`}
               onMouseEnter={(e) => hoverable.current && show(f.id, e.currentTarget)}
               onClick={(e) => (on && !hoverable.current ? setOpen(null) : show(f.id, e.currentTarget))}>
-              {word[f.result]}
+              {f.result}
             </button>
             {on && open && (
               <span className={`ftip ${open.below ? "below" : ""}`} role="tooltip" style={{ left: open.x, top: open.y }}>
                 <span className="ftip-meta">{day(f.date)} · {f.home ? "홈" : "원정"}{f.forfeit ? " · 몰수" : ""}</span>
-                <span className="ftip-main">vs {f.opp} <b>{f.score}</b>{f.pk && <small> (PK {f.pk})</small>} <i className={f.result}>{word[f.result]}</i></span>
+                <span className="ftip-main">vs {f.opp} <b>{f.score}</b>{f.pk && <small> (PK {f.pk})</small>} <i className={f.result}>{f.result}</i></span>
                 <Link href={`${sheetBase}?match=${encodeURIComponent(f.id)}`} className="ftip-link">경기 기록 →</Link>
               </span>
             )}

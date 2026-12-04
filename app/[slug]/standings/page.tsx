@@ -25,7 +25,7 @@ export default async function StandingsPage(props: SlugParams) {
       <details className="rules-more">
         <summary>순위 규정 자세히</summary>
         <p>경기 결과에서 자동 계산합니다. 순위 기준: {describeTiebreakers(meta.rules)}. 조 1위는 1위부, 2위는 2위부 8강에 나가고 3위는 탈락합니다.</p>
-        <p><span className="form"><span className="W">승</span><span className="D">무</span><span className="L">패</span></span> 결과 칸은 조별 경기 결과를 치른 순서대로(왼쪽부터) 보여 줍니다. 칸에 마우스를 올리거나 누르면 상대와 스코어가 나옵니다. 팀 이름을 누르면 팀 페이지로 갑니다. 득실은 골득실(득점 − 실점)입니다.</p>
+        <p><span className="form"><span className="W">W</span><span className="D">D</span><span className="L">L</span></span> 결과 칸(W 승 · D 무 · L 패)은 조별 경기 결과를 치른 순서대로(왼쪽부터) 보여 줍니다. 칸에 마우스를 올리거나 누르면 상대와 스코어가 나옵니다. 팀 이름을 누르면 팀 페이지로 갑니다. 득실은 골득실(득점 − 실점)입니다.</p>
       </details>
       </div>
       <div className="grid wide">
@@ -77,7 +77,7 @@ function LeagueStandings({ meta, t }: Loaded) {
       <details className="rules-more">
         <summary>순위 규정 자세히</summary>
         <p>경기 결과에서 자동 계산합니다. 순위 기준: {describeTiebreakers(meta.rules)}. 리그 경기만 셈하고, 승강 플레이오프·승강전은 순위에 넣지 않습니다.</p>
-        <p><span className="form"><span className="W">승</span><span className="D">무</span><span className="L">패</span></span> 결과 칸은 최근 5경기를 치른 순서대로(왼쪽부터) 보여 줍니다. 칸에 마우스를 올리거나 누르면 상대와 스코어가 나옵니다. 팀 이름을 누르면 팀 페이지로 갑니다. 득실은 골득실(득점 − 실점)입니다.</p>
+        <p><span className="form"><span className="W">W</span><span className="D">D</span><span className="L">L</span></span> 결과 칸(W 승 · D 무 · L 패)은 최근 5경기를 치른 순서대로(왼쪽부터) 보여 줍니다. 칸에 마우스를 올리거나 누르면 상대와 스코어가 나옵니다. 팀 이름을 누르면 팀 페이지로 갑니다. 득실은 골득실(득점 − 실점)입니다.</p>
       </details>
       </div>
       <div className="card group league">

@@ -188,7 +188,7 @@ function PlayerTab({ t, meta, base, cat: raw }: { t: T; meta: M; base: string; c
         </div>
       )}
       {cat === "goals" && <p className="muted">자책골은 개인 득점에서 뺍니다. 몰수 경기는 집계 대상이 아닙니다.</p>}
-      {cat === "goals" && meta.id === "19" && <p className="muted">득점왕 시상: ZD 상품권 5만 원(조별리그 득점 포함).</p>}
+      {meta.rules.recordNotes?.[cat] && <p className="muted">{meta.rules.recordNotes[cat]}</p>}
       {cat === "zdp" && <p className="muted">{pom}는 경기마다 1명을 뽑습니다.{zdpMissing > 0 && ` ${pom}가 입력되지 않은 경기 ${zdpMissing}개는 빠져 있습니다.`}</p>}
       {cat === "cards" && <p className="muted">경고 1점·퇴장 3점으로 합한 순서입니다. 이름 없이 적힌 카드는 팀 기록에만 들어갑니다.</p>}
       {!assists && cat === "goals" && <p className="muted">도움 기록은 아직 없습니다. 기록지에 도움이 적혀 입력되면 도움·공격포인트 항목이 함께 나타납니다.</p>}

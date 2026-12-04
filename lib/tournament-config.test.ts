@@ -9,7 +9,9 @@ const json19 = JSON.parse(fs.readFileSync("data/19/tournament.json", "utf8"));
 
 describe("대회 규칙 설정", () => {
   it("19회 설정 파일 = 연세배형 기본값 (지금까지 코드에 박혀 있던 규칙과 같다)", () => {
-    expect(parseRules(json19.rules)).toEqual(YONSEI_RULES);
+    const { recordNotes, ...rules } = parseRules(json19.rules); // 안내 문구는 계산 규칙이 아니다
+    expect(rules).toEqual(YONSEI_RULES);
+    expect(recordNotes?.goals).toContain("득점왕");
   });
   it("비어 있거나 일부만 있으면 빠진 칸을 기본값으로 채운다", () => {
     expect(parseRules(null)).toEqual(YONSEI_RULES);
