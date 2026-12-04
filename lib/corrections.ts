@@ -32,16 +32,16 @@ const matchDay = (date: string) => { const [, mo, da] = date.split("-").map(Numb
 // 인스타 캡션·스토리에 붙이는 정정 안내 글
 export function correctionNoticeText(o: {
   tournament: string; m: Pick<Match, "id" | "date" | "round" | "stage" | "home" | "away" | "homeScore" | "awayScore">;
-  category: string; lines: string[]; at: string; url?: string;
+  category: string; lines: string[]; at: string; url?: string; demo?: boolean;
 }): string {
   const { m } = o;
   const when = m.round ? `${m.round}라운드` : m.stage;
   return [
-    `[기록 정정] ${o.tournament}`,
+    `${o.demo ? "[시연용 · 실제 기록 아님] " : ""}[기록 정정] ${o.tournament}`,
     `${when} ${m.home} ${m.homeScore ?? "-"}:${m.awayScore ?? "-"} ${m.away} (${matchDay(m.date)} 경기)`,
     ...o.lines.map((l) => `· ${l}`),
     `정정 사유: ${o.category}`,
     `정정일: ${kstDay(o.at)}`,
-    ...(o.url ? [`공식 기록: ${o.url}`] : []),
+    ...(o.url ? [`기록 보기: ${o.url}`] : []),
   ].join("\n");
 }

@@ -8,5 +8,5 @@ export default async function InputMatchPage({ params }: { params: Promise<{ slu
   const r = await resolveTournament(slug);
   if (!r) return null;
   const m = r.meta;
-  return <InputApp tournament={{ id: m.id, slug: m.slug, name: m.name, rules: m.rules }} matchId={decodeURIComponent(match)} />;
+  return <InputApp tournament={{ id: m.id, slug: m.slug, name: m.name, rules: m.rules, isDemo: m.isDemo }} matchId={decodeURIComponent(match)} />;
 }
