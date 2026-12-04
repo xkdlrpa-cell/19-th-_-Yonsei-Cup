@@ -15,7 +15,8 @@
     "tiebreakers": ["points", "goal_diff", "goals_for", "fair_play", "manual"],
     "fairPlay": { "yellow": -1, "red": -3 },
     "forfeit": { "winnerScore": 3, "loserScore": 0, "voidTeamRecord": false },
-    "knockout": { "divisions": ["1위부", "2위부"], "extraTimeFromRound": "4강" }
+    "knockout": { "divisions": ["1위부", "2위부"], "extraTimeFromRound": "4강" },
+    "recordNotes": { "goals": "득점왕 시상: ZD 상품권 5만 원(조별리그 득점 포함)." }
   },
   "branding": {
     "primary": "#0b1d3f",

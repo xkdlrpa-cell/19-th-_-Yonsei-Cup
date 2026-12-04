@@ -22,6 +22,8 @@ export interface TournamentRules {
   input?: { steps?: InputStep[]; assists?: boolean };
   // 시즌이 끝난 뒤 운영진이 정한 결과(승격·강등·퇴출 등). 순위로 자동 판단하지 않고 공지 그대로 적는다.
   outcome?: SeasonOutcome;
+  // 기록 화면 항목별 안내 한 줄(시상 내용 등). 예: { "goals": "득점왕 시상: ..." }
+  recordNotes?: Partial<Record<"goals" | "assists" | "points" | "zdp" | "cards", string>>;
   // 토너먼트 동점: extraTimeFromRound 라운드부터 연장 후 승부차기, 그 전은 바로 승부차기. null이면 전부 바로 승부차기
   knockout: { divisions: string[]; extraTimeFromRound: string | null };
 }
@@ -83,6 +85,9 @@ export function parseRules(raw: any): TournamentRules {
             .map((x: any) => ({ kind: x.kind as OutcomeKind, team: x.team, text: typeof x.text === "string" ? x.text : "" })),
           ...(typeof r.outcome.note === "string" ? { note: r.outcome.note } : {}),
         } }
+      : {}),
+    ...(r.recordNotes && typeof r.recordNotes === "object"
+      ? { recordNotes: Object.fromEntries(Object.entries(r.recordNotes).filter(([k, v]) => ["goals", "assists", "points", "zdp", "cards"].includes(k) && typeof v === "string")) }
       : {}),
     knockout: {
       divisions: Array.isArray(r.knockout?.divisions) && r.knockout.divisions.every((x: unknown) => typeof x === "string") ? r.knockout.divisions : d.knockout.divisions,
