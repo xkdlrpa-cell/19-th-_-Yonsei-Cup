@@ -113,7 +113,7 @@ insert into goals (tournament_id, match_id, team, player, goals, shirt_number, m
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS3-8', 'FC연세 Y', '이희수', 1, '23', '21:24', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS3-8', 'FC연세 Y', '신찬우', 1, '8', '21:25', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS3-8', 'FC연세 Y', '이희수', 1, '23', '21:40', false);
-insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS3-8', 'FC연세 Y', '우도현', 1, '28', '21:41', false);
+insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS3-8', 'FC연세 Y', '우수환', 1, '28', '21:41', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS3-8', 'FC연세 Y', '이희수', 1, '23', '21:45', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS3-8', 'FC연세 Y', '신찬우', 1, '8', '21:48', false);
 insert into goals (tournament_id, match_id, team, player, goals, shirt_number, minute, own_goal) values ('19', 'GS3-8', 'CLT', '김우혁', 1, '66', '21:57', false);
@@ -202,7 +202,7 @@ insert into cards (tournament_id, match_id, team, player, shirt_number, card, mi
 insert into cards (tournament_id, match_id, team, player, shirt_number, card, minute) values ('19', 'F1', 'FC연세 Y', '박규도', '10', '경고', '19:01');
 insert into cards (tournament_id, match_id, team, player, shirt_number, card, minute) values ('19', 'F1', 'FC연세 Y', 'Joakim', '16', '경고', '19:11');
 insert into cards (tournament_id, match_id, team, player, shirt_number, card, minute) values ('19', 'F1', 'FC연세 Y', '(이름 미기재)', '2', '경고', '19:32');
-insert into cards (tournament_id, match_id, team, player, shirt_number, card, minute) values ('19', 'F1', 'FC연세 Y', '배경훈', '18', '경고', '19:53');
+insert into cards (tournament_id, match_id, team, player, shirt_number, card, minute) values ('19', 'F1', 'FC연세 Y', '배경호', '18', '경고', '19:53');
 insert into cards (tournament_id, match_id, team, player, shirt_number, card, minute) values ('19', 'F1', '킥스', '이웅희', '72', '퇴장', '18:45');
 -- 초기 데이터 입력은 변경 이력에서 뺀다
 delete from audit_logs where tournament_id = '19';
