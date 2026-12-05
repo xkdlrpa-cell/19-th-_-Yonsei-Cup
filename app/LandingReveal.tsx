@@ -14,8 +14,8 @@ export default function LandingReveal({ src, alt, title, sub }: { src: string; a
       raf = 0;
       if (still.matches) { el.style.setProperty("--p", "1"); return; }
       const r = el.getBoundingClientRect();
-      // 사진 윗변이 화면 아래에서 들어와 화면 맨 위에 닿을 때까지 0→1 (넓어지는 구간을 길게)
-      const p = Math.min(1, Math.max(0, (innerHeight - r.top) / innerHeight));
+      // 사진 윗변이 화면 아래에서 들어와 화면 위쪽 30% 지점에 닿을 때 꽉 찬다 (섹션 제목과 사진 전체가 한 화면에 보이는 위치)
+      const p = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight * 0.7)));
       el.style.setProperty("--p", p.toFixed(3));
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(set); };
