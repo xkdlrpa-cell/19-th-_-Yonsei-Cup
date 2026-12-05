@@ -616,28 +616,30 @@ abbr[title] { text-decoration: none; cursor: help; }
 .mi-vs b:last-child { text-align: right; }
 .mi-notice p { margin: 0 0 8px; font-size: 14px; }
 .mi-notice.warn { border-color: #f59e0b; }
-.mi-steps { display: flex; gap: 6px; overflow-x: auto; margin: 0 -4px 12px; padding: 0 4px 2px; scrollbar-width: none; }
-.admin .mi-steps button { flex: 0 0 auto; background: var(--card); color: var(--text); border-color: var(--line); border-radius: 99px; padding: 8px 12px; font-size: 14px; min-height: 40px; }
+.mi-steps { display: flex; gap: 8px; overflow-x: auto; margin: 0 -4px 12px; padding: 0 4px 2px; scrollbar-width: none; }
+.admin .mi-steps button { flex: 0 0 auto; background: var(--card); color: var(--text); border-color: var(--line); border-radius: 8px; padding: 8px 12px; font-size: 14px; min-height: 40px; }
 .admin .mi-steps button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .mi-steps .n { display: inline-block; width: 18px; font-weight: 800; opacity: .8; }
-.mi-score-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px; margin: 8px 0 12px; }
-.mi-colon { font-size: 32px; font-weight: 800; padding-bottom: 8px; }
+.mi-score-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 16px; margin: 12px 0 16px; }
+.mi-colon { font-size: 28px; font-weight: 700; padding-bottom: 8px; color: var(--muted); }
 .mi-num { text-align: center; min-width: 0; }
 .mi-num-label { display: block; font-weight: 600; font-size: 14px; word-break: keep-all; min-height: 36px; margin-bottom: 4px; }
-.mi-num-row { display: grid; grid-template-columns: 44px 1fr 44px; gap: 4px; align-items: center; }
-.admin .mi-num-row button { height: 52px; padding: 0; font-size: 24px; border-radius: 10px; }
-.admin .mi-num-row input { height: 52px; text-align: center; font-size: 30px; font-weight: 800; padding: 0; font-variant-numeric: tabular-nums; }
+.mi-num-row { display: grid; grid-template-columns: 40px 1fr 40px; gap: 8px; align-items: center; }
+/* ±버튼은 숫자보다 약하게: 테두리만. 엄지로 누를 크기(40px)는 유지 (2026-12-05 사용자: 버튼이 크고 붙어 보임) */
+.admin .mi-num-row button { height: 44px; padding: 0; font-size: 20px; font-weight: 500; border-radius: 8px; background: var(--card); color: var(--text); border: 1px solid var(--line); }
+.admin .mi-num-row input { height: 52px; text-align: center; font-size: 28px; font-weight: 700; padding: 0; font-variant-numeric: tabular-nums; }
 .mi-more { margin-top: 12px; }
 .mi-more summary { cursor: pointer; font-size: 14px; color: var(--accent); min-height: 32px; }
 .mi-progress { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; margin-bottom: 8px; }
 .mi-progress span { padding: 4px 10px; border-radius: 99px; background: var(--bg, transparent); border: 1px solid var(--line); }
 .mi-progress span.ok { border-color: var(--win); color: var(--win); }
 .mi-rows { list-style: none; padding: 0; margin: 0 0 8px; }
-.mi-rows li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.mi-rows li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .mi-row-main { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
 .mi-min { font-variant-numeric: tabular-nums; color: var(--muted); width: 36px; flex: 0 0 auto; }
-.mi-row-act { display: flex; gap: 2px; flex: 0 0 auto; }
-.admin .mi-row-act button { padding: 6px 8px; font-size: 13px; }
+.mi-row-act { display: flex; gap: 8px; flex: 0 0 auto; }
+.admin .mi-row-act button { min-height: 36px; padding: 4px 10px; font-size: 13px; font-weight: 600; border: 0; border-radius: 6px; background: transparent; color: var(--accent); }
+.admin .mi-row-act button + button { color: var(--muted); }
 .mi .og { font-style: normal; font-size: 11px; margin-left: 4px; padding: 0 6px; border-radius: 4px; background: #fee2e2; color: #b91c1c; }
 .mi-card { display: inline-block; width: 10px; height: 14px; border-radius: 2px; vertical-align: -2px; }
 .mi-card.y { background: #facc15; }
@@ -754,9 +756,10 @@ abbr[title] { text-decoration: none; cursor: help; }
 /* 정정 사유·정정 완료 */
 .mi-fix { display: grid; gap: 8px; margin: 12px 0; }
 .mi-fix p { margin: 0; font-size: 13px; }
-.mi-fix-cats { display: flex; flex-wrap: wrap; gap: 6px; }
-.mi-fix-cats button { background: transparent; color: var(--text); border: 1px solid var(--line); padding: 8px 12px; border-radius: 999px; font-weight: 600; }
-.mi-fix-cats button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mi-fix-cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.admin .mi-fix-cats button { background: transparent; color: var(--text); border: 0; border-radius: 0; padding: 6px 4px; min-height: 40px; font-size: 13px; font-weight: 600; }
+.admin .mi-fix-cats button + button { border-left: 1px solid var(--line); }
+.admin .mi-fix-cats button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .mi-fixdone { text-align: left; display: grid; gap: 8px; margin: 14px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
 .mi-fixdone ul { margin: 0; padding-left: 18px; }
 .mi-fixdone p { margin: 0; font-size: 13px; }
