@@ -165,7 +165,7 @@
 .lp section[id] { scroll-margin-top: 72px; }
 /* 적용 사례 사진: --p(0→1)에 따라 콘텐츠 폭(1120px)에서 화면 폭으로 넓어진다. 스크롤 고정 없음 */
 .lp-reveal { --p: 0; margin: 40px 0 0; width: 100vw; position: relative; left: 50%; transform: translateX(-50%); display: flex; justify-content: center; }
-.lp-reveal-frame { position: relative; width: calc(min(100vw - 80px, 1120px) + (100vw - min(100vw - 80px, 1120px)) * var(--p)); aspect-ratio: 16 / 9; max-height: 82vh; overflow: hidden; border-radius: calc(10px * (1 - var(--p))); }
+.lp-reveal-frame { position: relative; width: calc(min(100vw - 80px, 1120px) * .6 + (100vw - min(100vw - 80px, 1120px) * .6) * var(--p)); /* 시작은 본문 폭의 60%, 끝은 화면 폭 */ aspect-ratio: 16 / 9; max-height: 82vh; overflow: hidden; border-radius: calc(10px * (1 - var(--p))); }
 .lp-reveal-frame img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(calc(1.08 - .08 * var(--p))); }
 .lp-reveal figcaption { position: absolute; inset: auto 0 0 0; padding: clamp(20px, 4vw, 56px) max(40px, calc((100vw - 1120px) / 2 * var(--p) + 40px * (1 - var(--p)))); background: linear-gradient(transparent, rgba(0,0,0,.7)); color: #fff; display: grid; gap: 8px; opacity: clamp(0, (var(--p) - .7) * 4, 1); transform: translateY(calc(16px * (1 - clamp(0, (var(--p) - .7) * 4, 1)))); }
 .lp-reveal figcaption b { font-size: clamp(20px, 2.6vw, 32px); letter-spacing: -.03em; line-height: 1.3; }
