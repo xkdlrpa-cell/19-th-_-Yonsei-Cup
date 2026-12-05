@@ -17,17 +17,27 @@ type Props = { children: React.ReactNode; params: Promise<{ slug: string }> };
 // 헤더 큰 글씨: "제19회 연세배"처럼 짧게. 시리즈·회차가 없으면 대회명 그대로.
 const shortName = (m: TournamentMeta) => (m.series ? `${m.edition ? `제${m.edition}회 ` : ""}${m.series}` : m.name);
 
+// 하위 주소에서 openGraph를 다시 쓰면 그림이 빠지므로 공통 그림을 명시한다 (app/opengraph-image.png)
+const OG_IMAGE = [{ url: "/opengraph-image.png", width: 1200, height: 630 }];
+
 export async function generateMetadata({ params }: Omit<Props, "children">): Promise<Metadata> {
   const slug = (await params).slug;
   const meta = (await resolveTournament(slug))?.meta;
   if (!meta) {
     const col = (await resolveCollection(slug))?.page;
-    return col ? { title: `${col.collection.name} | ${PLATFORM.name}`, description: col.collection.description ?? undefined } : { title: `비공개 대회 | ${PLATFORM.name}` };
+    if (!col) return { title: `비공개 대회 | ${PLATFORM.name}`, openGraph: { title: `비공개 대회 | ${PLATFORM.name}`, description: "열람 계정으로 로그인해야 볼 수 있는 대회입니다." } };
+    const t = `${col.collection.name} | ${PLATFORM.name}`;
+    const d = col.collection.description ?? undefined;
+    return { title: t, description: d, openGraph: { title: t, description: d, images: OG_IMAGE } };
   }
   const by = meta.branding.organizerLabel || PLATFORM.name;
+  const title = `${meta.name} | ${by}`;
+  const description = `${meta.organizer ? `${meta.organizer} 주최 ` : ""}${meta.name} 경기 일정·결과·순위표`;
   return {
-    title: `${meta.name} | ${by}`,
-    description: `${meta.organizer ? `${meta.organizer} 주최 ` : ""}${meta.name} 경기 일정·결과·순위표`,
+    title,
+    description,
+    openGraph: { title, description, images: OG_IMAGE }, // 카톡 미리보기에 대회 이름이 뜨게 (그림은 플랫폼 공통)
+    twitter: { card: "summary_large_image" },
     icons: meta.branding.favicon ? { icon: meta.branding.favicon } : undefined,
   };
 }
