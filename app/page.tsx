@@ -6,6 +6,7 @@ import { getTournament } from "@/lib/data";
 import { PLATFORM } from "@/lib/platform";
 import { stageLabel } from "@/lib/league";
 import "./landing.css";
+import LandingReveal from "./LandingReveal";
 
 export const revalidate = 300; // 소개 페이지. 사례 숫자만 5분마다 새로 센다
 
@@ -198,6 +199,12 @@ export default async function Landing() {
           <p className="lp-k">실제 대회 데이터 적용 사례</p>
           <h2>지난 대회 기록으로 만든 화면</h2>
           <p className="lp-lead">대회가 끝난 뒤 실제 경기 기록지를 옮겨 구축했습니다. 득점·카드·순위를 모두 기록지 기준으로 맞췄습니다. 대회 당일 운영에 쓴 사례는 아직 없습니다.</p>
+          <LandingReveal
+            src="/landing/photos/case-wide.webp"
+            alt="제19회 연세배 아마추어 축구대회 경기 장면"
+            title="39경기, 159골. 실제 대회 기록을 Roundlog에 담았습니다."
+            sub="제19회 연세배 아마추어 축구대회 · 2026년 11월 · 대회 종료 후 기록 구축"
+          />
           <div className="lp-cases">
             {listed.map((m, i) => {
               const last = lastMatch(i);
